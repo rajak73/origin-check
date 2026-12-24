@@ -1,0 +1,16 @@
+{
+  "name": "Men's cotton shirt",
+  "hs": "620520",
+  "currency": "INR",
+  "exWorks": 620,
+  "fob": 655,
+  "materials": [
+    { "name": "Cotton fabric", "hs": "520832", "value": 260, "origin": "other", "supplier": "Mill in China" },
+    { "name": "Buttons", "hs": "960621", "value": 12, "origin": "IN", "supplier": "Aligarh Buttons" },
+    { "name": "Sewing thread", "hs": "540110", "value": 9, "origin": "IN", "supplier": "Local dealer" },
+    { "name": "Woven label", "hs": "580710", "value": 3, "origin": "IN-proof", "supplier": "Tiruppur Labels" },
+    { "name": "Polybag", "hs": "392321", "value": 4, "origin": "IN-proof", "role": "retail" },
+    { "name": "Shipping carton share", "hs": "481910", "value": 6, "origin": "other", "role": "shipping" }
+  ],
+  "answers": { "realWork": true, "directRoute": true }
+}

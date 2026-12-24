@@ -1,0 +1,13 @@
+{
+  "name": "Brass tap",
+  "hs": "848180",
+  "currency": "INR",
+  "exWorks": 1000,
+  "fob": 1040,
+  "materials": [
+    { "name": "Brass rod", "hs": "740721", "value": 390, "origin": "IN", "supplier": "Jamnagar Brass" },
+    { "name": "Tap body casting", "hs": "848190", "value": 240, "origin": "other", "supplier": "Importer in Delhi" },
+    { "name": "Rubber washers", "hs": "401693", "value": 10, "origin": "other" }
+  ],
+  "answers": { "realWork": true, "directRoute": true }
+}

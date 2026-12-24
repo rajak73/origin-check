@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Origin check: India to UK</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1>Can your goods enter the UK at the lower duty?</h1>
+  <p>Enter one product and what goes into it. This checks it against the India-UK trade deal and shows what is missing. Everything stays in this browser.</p>
+  <p class="early"><strong>Early version.</strong> No customs expert has checked its rules yet, so don't sign an origin declaration on this result alone.</p>
+</header>
+<main>
+  <div class="stack">
+    <section aria-labelledby="h-p">
+      <h2 id="h-p">Your product</h2>
+      <p id="example" class="note" style="margin:0 0 12px">This is an example with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
+      <div class="fields">
+        <label>Name<input id="p-name"></label>
+        <label>Product code (HS, 6 digits)<input id="p-hs" inputmode="numeric"></label>
+        <label>Currency<input id="p-currency" maxlength="3"></label>
+        <label>Factory price of one unit<input id="p-exWorks" class="num" inputmode="decimal"></label>
+        <label>FOB price of one unit<input id="p-fob" class="num" inputmode="decimal"></label>
+        <label>Normal UK duty, % (if known)<input id="p-dutyRate" class="num" inputmode="decimal"></label>
+        <label>Net weight, kg (food only)<input id="p-netWeight" class="num" inputmode="decimal"></label>
+      </div>
+      <div class="rule" id="rule" hidden></div>
+    </section>
+    <section aria-labelledby="h-m">
+      <h2 id="h-m">What goes into one unit</h2>
+      <div id="mats"></div>
+      <div class="row"><button id="add">Add a material</button><button id="paste">Paste from a spreadsheet</button></div>
+    </section>
+    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div></section>
+  </div>
+  <section class="result" aria-labelledby="h-r"><h2 id="h-r">Result</h2><div id="live" class="sr" aria-live="polite"></div><div id="out"></div></section>
+</main>
+<article id="file"></article>
+<dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h"></h2><textarea aria-label="Text to copy"></textarea><div class="row" style="margin-top:12px"><button class="main" id="dlg-copy">Copy</button><button data-close>Close</button></div></dialog>
+<dialog id="dlg-paste" aria-labelledby="dp-h"><h2 id="dp-h">Paste from a spreadsheet</h2><p>One material per line, in this order: name, code, cost, made in, supplier. Write "India proof" where you hold the supplier's proof.</p><textarea aria-label="Rows" placeholder="Cotton fabric, 520832, 330, China, Mill name"></textarea><div class="row" style="margin-top:12px"><button class="main" id="paste-ok">Add these</button><button data-close>Cancel</button></div></dialog>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
