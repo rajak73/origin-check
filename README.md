@@ -1,14 +1,24 @@
 # Origin check: India to UK
 
-Tells a small exporter whether a product meets the origin rule of the India-UK trade deal, shows the working, and names the supplier proof that would turn a no into a yes.
+Tells a small exporter whether each product meets the origin rule of the India-UK trade deal, shows the working, and names the supplier proofs that would turn a no into a yes.
 
 > **Not checked by a customs expert yet.** The rule table was copied from the official text by software. Do not sign an origin declaration on this result alone.
 
-Status: first version, 24 December 2026. It is a first check, not a customs ruling.
+Status: second version, 24 December 2026. It is a first check, not a customs ruling.
 
 ## Use it
 
-Open `dist/origin-check.html` in a browser. It needs no server, no account and no internet. What you type stays in that browser.
+Open `dist/origin-check.html` in a browser. It needs no server, no account and no internet. What you type stays in that browser. Clearing the browser erases it, so save a backup file.
+
+Add products one at a time, or many from an Excel or CSV file with one row per material:
+
+```
+Product,Product code,Factory price,FOB price,Material,Material code,Cost,Made in,Supplier
+Shirt,620520,620,655,Cotton fabric,520832,330,China,Mill
+,,,,Embroidered panel,581092,62,India,Lucknow Works
+```
+
+Write "India proof" where you hold the supplier's proof. Add the file again when costs change: products with the same name are updated.
 
 From the command line (Node 20 or newer, nothing to install):
 
@@ -27,6 +37,8 @@ node src/cli.js examples/embroidered-shirt.json
 
 If the answer is no, it tries every missing supplier proof and lists the smallest set that would fix it.
 
+Across all your products, it lists the suppliers whose proof would fix the most, and writes one request to each.
+
 ## What it does not do
 
 - It does not find the product code or the duty rate. You enter both.
@@ -42,6 +54,6 @@ If the answer is no, it tries every missing supplier proof and lists the smalles
 
 ## Work on it
 
-`npm test` runs 23 checks. `npm run build` makes the single page again. There are no dependencies.
+`npm test` runs 32 checks. `npm run build` makes the single page again. There are no dependencies.
 
 Other sources: [Chapter 3 of the deal](https://assets.publishing.service.gov.uk/media/687e58acae8555bab409a070/uk_india_ceta_chapter_3_rules_of_origin.pdf) and the [declaration template](https://assets.publishing.service.gov.uk/media/687e5e56791bb4d8c309a068/uk_india_ceta_annex3b_origin_declaration_template.pdf).

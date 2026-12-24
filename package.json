@@ -1,6 +1,6 @@
 {
   "name": "origin-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Checks whether goods qualify for zero duty under the India-UK trade deal, and shows the working.",
   "type": "module",
   "license": "MIT",

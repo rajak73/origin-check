@@ -64,3 +64,14 @@ textarea{min-height:200px;resize:vertical}
 @media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}.result{position:static}}
 @media (max-width:560px){header,main{padding-inline:14px}section{padding:16px}.mat{grid-template-columns:repeat(2,minmax(0,1fr))}.mat .first{grid-column:1/-1}.mat .wide{grid-column:span 1}}
 @media print{body{background:#fff;color:#000;font-size:11pt}header,main{display:none}#file{display:block;padding:0}#file h1{font-size:17pt}#file h2{font-size:12pt;margin:14pt 0 4pt}#file table{width:100%;border-collapse:collapse}#file th,#file td{border:1px solid #777;padding:4pt 6pt;text-align:left;vertical-align:top}#file td.n{text-align:right}#file p{margin:4pt 0}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+.banner{padding:12px 14px;border-radius:5px;margin-bottom:14px}
+.list{max-width:1140px;margin:16px auto 4px}
+@media (max-width:1180px){.list{margin-inline:20px}}
+@media (max-width:560px){.list{margin-inline:14px}}
+#products tr[aria-current]{background:var(--desk)}#products button{min-height:42px;text-align:left}
+summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
+@media print{.list{display:none}}

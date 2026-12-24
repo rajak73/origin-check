@@ -1,18 +1,24 @@
 import { check, ruleInWords, ROLES, ORIGINS, cleanHs, pct } from '../src/check.js';
 import { AGREEMENT, findRules } from '../src/rules-uk-india.js';
+import { readMany, supplierPlan, supplierLetter, resultsCsv, tidyProduct, originOf } from '../src/many.js';
+import { readFile } from '../src/files.js';
 
 const $ = (s, root = document) => root.querySelector(s);
-const KEY = 'origin-check-v1';
+const KEY = 'origin-check-v2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} };
 const line = () => ({ name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' });
-let state = load();
+let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = [];
 
+function tidyAll(s) { if (!s || s.v !== 2 || !Array.isArray(s.products) || !s.products.length) return null; const products = s.products.map(tidyProduct); return products.includes(null) ? null : { v: 2, products, example: s.example === true }; }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.materials)) return { ...structuredClone(BLANK), ...s }; } catch { /* a private window or old data: start from the example */ }
-  return { ...structuredClone(BLANK), ...structuredClone(EXAMPLE), example: true };
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const now = tidyAll(read(KEY)); if (now) return now;
+  const old = read('origin-check-v1'); const one = old && !old.example ? tidyProduct(old) : null; // the first version kept a single product
+  return one ? { v: 2, products: [one], example: false } : { v: 2, products: EXAMPLE.map(tidyProduct), example: true };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage is off; the page still works */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* storage is off; the page still works */ } }
+function go(i) { at = Math.max(0, Math.min(i, book.products.length - 1)); state = book.products[at]; drawAll(); }
 const money = (n) => `${state.currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 function drawProduct() {
@@ -97,9 +103,20 @@ function draw() {
   $('#live').textContent = title;
   const flagged = new Set((r.paths ?? []).filter((p) => r.verdict === 'no' && p.state === 'fail').flatMap((p) => p.tests).filter((t) => t.state === 'fail').flatMap((t) => t.materials));
   document.querySelectorAll('.mat').forEach((el) => el.classList.toggle('flag', flagged.has(Number(el.dataset.i))));
-  $('#example').hidden = !state.example;
+  results = book.products.map((p, i) => (i === at ? r : results[i] ?? check(p))); drawList();
   $('#file').innerHTML = proofFile(r);
   save();
+}
+
+function missing(r) {
+  if (r.problems?.length) return r.problems[0]; if (r.verdict === 'qualifies') return 'Nothing'; const g = r.help?.[0];
+  if (g) return `Proof from ${g.map((m) => m.supplier || m.name).join(' and ')}`; if (r.verdict === 'unclear') { const n = r.questions.length; return n === 1 ? r.questions[0].text : `${n} questions to answer`; } return 'No supplier proof would fix this. Open it to see why';
+}
+function drawList() {
+  $('#example').hidden = !book.example; $('#same-row').hidden = book.products.length < 2; $('#remove-product').hidden = book.products.length < 2;
+  $('#products').innerHTML = book.products.map((p, i) => { const h = HEAD[results[i].verdict]; return `<tr${i === at ? ' aria-current="true"' : ''}><td><button class="quiet" data-open="${i}">${esc(p.name || `Product ${i + 1}`)}</button></td><td><span class="tag ${h[0]}">${h[1]}</span></td><td>${esc(missing(results[i]))}</td></tr>`; }).join('');
+  plan = supplierPlan(book.products, results);
+  $('#plan').innerHTML = plan.length ? `<h2 style="margin-top:20px">Write to these suppliers first</h2>${plan.map((s, i) => `<div class="ask"><p><strong>${esc(s.supplier || `Supplier of ${s.items[0].name}`)}.</strong> ${s.alone.length ? `Their proof alone would fix ${s.alone.length === 1 ? esc(s.alone[0]) : `${s.alone.length} products`}.` : ''}${s.withOthers.length ? ` Together with other suppliers, it would fix ${s.withOthers.length === 1 ? esc(s.withOthers[0]) : `${s.withOthers.length} more`}.` : ''}</p><button data-plan="${i}">Write the request</button></div>`).join('')}` : '';
 }
 
 const CRITERIA = { WO: 'WO, wholly obtained', PE: 'PE, made only from qualifying materials', PSR: 'PSR, meets the product rule' };
@@ -126,21 +143,16 @@ function factsText() {
     `Product rule: ${r.rule.code}, ${ruleInWords(r.rule)}`, '', 'Still to fill in: your name and contact details, IEC number, importer, invoice number and date, single or repeat shipments, signature.',
     'The official form comes from DGFT Trade Connect. Sign it only when you hold the proof.'].join('\n');
 }
-function letterText(ids) {
-  const mats = ids.map((i) => state.materials[i]);
-  return `Hello,\n\nWe export goods to the UK under the India-UK trade deal and need proof of where these items were made:\n\n${mats.map((m) => `- ${m.name}${m.hs ? `, code ${m.hs}` : ''}`).join('\n')}\n\nPlease send a signed statement on your letterhead with:\n\n- the item, its code and our invoice numbers\n- the address where it was made\n- whether it meets the India-UK origin rule for its code, and how\n- the date, and the name of the person signing\n\nIf any part of it was imported, please tell us which part and its value. We have to keep this record for five years.\n\nThank you.`;
-}
+const letterText = (ids) => supplierLetter(ids.map((i) => state.materials[i]));
 function openText(title, text) {
   $('#dlg h2').textContent = title; $('#dlg textarea').value = text; $('#dlg').showModal();
 }
 
 /** Reads rows pasted from a spreadsheet: material, code, cost, origin, supplier. */
 export function readRows(text) {
-  const words = [[/^(uk|gb|united kingdom|britain).*(proof|yes)/, 'GB-proof'], [/^(uk|gb|united kingdom|britain)/, 'GB'], [/^(in|india|bharat)\b.*(proof|yes)/, 'IN-proof'], [/^(in|india|bharat)\b/, 'IN'], [/^$|unknown|\?/, 'unknown']];
   return text.split(/\r?\n/).filter((l) => l.trim()).map((l) => {
     const c = (l.includes('\t') ? l.split('\t') : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)).map((x) => x.trim().replace(/^"|"$/g, ''));
-    const o = (c[3] ?? '').toLowerCase();
-    return { ...line(), name: c[0], hs: cleanHs(c[1]), value: (c[2] ?? '').replace(/[^\d.]/g, ''), origin: (words.find(([re]) => re.test(o)) ?? [null, 'other'])[1], supplier: c[4] ?? '' };
+    return { ...line(), name: c[0], hs: cleanHs(c[1]), value: (c[2] ?? '').replace(/[^\d.]/g, ''), origin: originOf(c[3]), supplier: c[4] ?? '' };
   }).filter((m, i) => !(i === 0 && !m.hs && !m.value));
 }
 
@@ -150,7 +162,7 @@ document.addEventListener('input', (e) => {
   else if (t.id === 'variant') state.variant = t.value === '' ? null : Number(t.value);
   else if (t.dataset.k) state.materials[t.closest('.mat').dataset.i][t.dataset.k] = t.value;
   else return;
-  state.example = false;
+  book.example = false;
   draw();
 });
 document.addEventListener('click', (e) => {
@@ -162,11 +174,33 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'add') { state.materials.push(line()); drawMaterials(); draw(); $('.mat:last-of-type input').focus(); }
   else if (b.id === 'paste') { $('#dlg-paste').showModal(); }
   else if (b.id === 'paste-ok') { state.materials.push(...readRows($('#dlg-paste textarea').value)); $('#dlg-paste textarea').value = ''; $('#dlg-paste').close(); drawMaterials(); draw(); }
-  else if (b.id === 'new') { state = structuredClone(BLANK); state.materials = [line()]; drawAll(); $('#p-name').focus(); }
+  else if (b.dataset.open) { go(Number(b.dataset.open)); $('#h-r').scrollIntoView?.({ block: 'nearest' }); }
+  else if (b.dataset.plan) openText('Request to the supplier', supplierLetter(plan[b.dataset.plan].items));
+  else if (b.id === 'new') { book = { v: 2, products: [blank()], example: false }; results = []; go(0); $('#p-name').focus(); }
+  else if (b.id === 'add-product') { if (book.example) { book = { v: 2, products: [], example: false }; results = []; } book.products.push(blank()); go(book.products.length - 1); $('#p-name').focus(); }
+  else if (b.id === 'remove-product') { book.products.splice(at, 1); results.splice(at, 1); go(at); }
+  else if (b.id === 'same') { for (const p of book.products) for (const k of ['realWork', 'directRoute']) if (typeof state.answers[k] === 'boolean') p.answers[k] = state.answers[k]; results = []; draw(); }
+  else if (b.id === 'pick') $('#f-many').click(); else if (b.id === 'restore') $('#f-backup').click();
+  else if (b.id === 'results') download('origin-check-results.csv', `\uFEFF${resultsCsv(book.products, results, Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, v[1]])))}`, 'text/csv');
+  else if (b.id === 'backup') download('origin-check-backup.json', JSON.stringify(book), 'application/json');
   else if (b.id === 'print') window.print();
   else if (b.id === 'copy') openText('Facts for the form', factsText());
   else if (b.id === 'dlg-copy') { const t = $('#dlg textarea'); t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press Ctrl+C to copy'; }); setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
   else if (b.dataset.close !== undefined) b.closest('dialog').close();
 });
+const blank = () => ({ ...structuredClone(BLANK), materials: [line()] });
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const banner = (text, tone) => `<p class="banner ${tone}" style="margin:12px 0 0">${esc(text)}</p>`;
+$('#f-many').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('This file is over 20 MB.'); const r = readMany(await readFile(new Uint8Array(await f.arrayBuffer()))); if (r.error) throw new Error(r.error); if (r.products.length > 500) throw new Error('That is more than 500 products. Split the file.');
+    if (book.example) book = { v: 2, products: [], example: false }; let changed = 0; let first = null;
+    for (const p of r.products) { const i = book.products.findIndex((x) => x.name === p.name); if (i >= 0) { changed++; const was = book.products[i]; const same = cleanHs(was.hs).slice(0, 6) === p.hs.slice(0, 6); book.products[i] = { ...p, answers: same ? was.answers : { ...(typeof was.answers.realWork === 'boolean' ? { realWork: was.answers.realWork } : {}), ...(typeof was.answers.directRoute === 'boolean' ? { directRoute: was.answers.directRoute } : {}) }, variant: same ? was.variant : null }; first ??= i; } else { book.products.push(p); first ??= book.products.length - 1; } }
+    results = []; go(first); $('#r-many').innerHTML = banner(`${r.products.length - changed} added, ${changed} updated.${r.bad.length ? ` ${r.bad.length} to look at: ${r.bad.slice(0, 5).map((x) => `row ${x.row}, ${x.why}`).join('; ')}.` : ''}`, r.bad.length ? 'unknown' : 'pass');
+  } catch (x) { $('#r-many').innerHTML = banner(x.message, 'fail'); }
+  e.target.value = '';
+});
+$('#f-backup').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; let s = null; try { s = tidyAll(JSON.parse(await f.text())); } catch { /* not JSON */ } if (s) { book = s; results = []; go(0); } $('#r-backup').textContent = s ? 'Backup opened.' : 'This is not an Origin check backup.'; e.target.value = ''; });
 function drawAll() { drawProduct(); drawMaterials(); draw(); }
 drawAll();
