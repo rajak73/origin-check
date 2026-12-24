@@ -1,0 +1,16 @@
+{
+  "name": "Embroidered cotton shirt",
+  "hs": "620520",
+  "currency": "INR",
+  "exWorks": 620,
+  "fob": 655,
+  "dutyRate": 12,
+  "materials": [
+    { "name": "Cotton fabric", "hs": "520832", "value": 330, "origin": "other", "supplier": "Mill in China" },
+    { "name": "Embroidered panel", "hs": "581092", "value": 62, "origin": "IN", "supplier": "Lucknow Chikan Works" },
+    { "name": "Buttons", "hs": "960621", "value": 12, "origin": "IN", "supplier": "Aligarh Buttons" },
+    { "name": "Woven label", "hs": "580710", "value": 3, "origin": "IN-proof", "supplier": "Tiruppur Labels" },
+    { "name": "Shipping carton share", "hs": "481910", "value": 6, "origin": "other", "role": "shipping", "supplier": "" }
+  ],
+  "answers": { "realWork": true, "directRoute": true }
+}

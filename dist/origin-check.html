@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Origin check: India to UK</title>
+<style>:root{--ink:#17233a;--soft:#55617a;--line:#d5dae4;--paper:#fff;--desk:#eef1f6;--accent:#1f4fa3;--good:#0b6b46;--good-bg:#e3f3eb;--bad:#a8321f;--bad-bg:#fbe9e5;--ask:#7a5200;--ask-bg:#fdf1d6;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#e8ecf5;--soft:#a3adc2;--line:#38435a;--paper:#1b2436;--desk:#111827;--accent:#8db4ff;--good:#7fdcb2;--good-bg:#16382c;--bad:#ffab9b;--bad-bg:#42211c;--ask:#f5cd7a;--ask-bg:#3b2f14;--field:#141c2c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 20px 8px;max-width:1180px;margin:auto}
+h1{font-size:clamp(1.5rem,3.4vw,2.1rem);line-height:1.2;margin:0 0 6px;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--soft);max-width:62ch}
+header .early{margin-top:12px;padding:10px 12px;background:var(--ask-bg);color:var(--ask);border-radius:4px;max-width:78ch}
+main{max-width:1180px;margin:auto;padding:16px 20px 60px;display:grid;gap:20px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
+section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px}
+h2{font-size:1.06rem;margin:0 0 12px}
+.stack{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+label{display:grid;gap:4px;font-size:.86rem;color:var(--soft)}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+input.num{font-variant-numeric:tabular-nums}
+.rule{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--desk);font-size:.93rem}
+.mat{border:1px solid var(--line);border-radius:5px;padding:12px;margin-bottom:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)}
+.mat .wide{grid-column:span 2}
+.mat .end{display:flex;align-items:end}
+.mat.flag{border-color:var(--bad)}
+button{min-height:42px;padding:8px 14px;border-radius:4px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+button.quiet{color:var(--soft);border-color:transparent;padding-inline:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.ask{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.ask:first-of-type{border-top:0;padding-top:0}
+.ask p{margin:0;flex:1 1 260px}
+.yn{display:flex}
+.yn button{border-radius:0;min-width:62px}
+.yn button:first-child{border-radius:4px 0 0 4px}
+.yn button:last-child{border-radius:0 4px 4px 0;border-left:0}
+.yn button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.result{position:sticky;top:14px}
+.verdict{border-radius:5px;padding:14px 16px;margin-bottom:14px}
+.verdict strong{display:block;font-size:1.24rem;line-height:1.25}
+.verdict p{margin:4px 0 0}
+.pass{background:var(--good-bg);color:var(--good)}
+.fail{background:var(--bad-bg);color:var(--bad)}
+.unknown{background:var(--ask-bg);color:var(--ask)}
+.test{padding:12px 0;border-top:1px solid var(--line)}
+.test h3{font-size:.97rem;margin:0;display:flex;justify-content:space-between;gap:10px}
+.test p{margin:4px 0 0;font-size:.92rem}
+.test .need{color:var(--soft)}
+.tag{font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.or{margin:0;padding:6px 0 10px;color:var(--soft);font-size:.9rem;border-top:1px solid var(--line)}
+.bar{position:relative;height:10px;background:var(--desk);border:1px solid var(--line);border-radius:2px;margin:9px 0 3px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--good)}
+.bar.low i{background:var(--bad)}
+.bar b{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.bar-note{font-size:.84rem;color:var(--soft);display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.fix{border:1px solid var(--accent);border-radius:5px;padding:14px;margin:0 0 14px}
+.fix p{margin:0 0 10px}
+.note{font-size:.88rem;color:var(--soft);margin:12px 0 0}
+.saving{font-variant-numeric:tabular-nums;margin:0 0 14px}
+dialog{border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);width:min(620px,94vw);padding:20px}
+dialog::backdrop{background:rgb(10 16 30/.55)}
+textarea{min-height:200px;resize:vertical}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#file{display:none}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}.result{position:static}}
+@media (max-width:560px){header,main{padding-inline:14px}section{padding:16px}.mat{grid-template-columns:repeat(2,minmax(0,1fr))}.mat .first{grid-column:1/-1}.mat .wide{grid-column:span 1}}
+@media print{body{background:#fff;color:#000;font-size:11pt}header,main{display:none}#file{display:block;padding:0}#file h1{font-size:17pt}#file h2{font-size:12pt;margin:14pt 0 4pt}#file table{width:100%;border-collapse:collapse}#file th,#file td{border:1px solid #777;padding:4pt 6pt;text-align:left;vertical-align:top}#file td.n{text-align:right}#file p{margin:4pt 0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Can your goods enter the UK at the lower duty?</h1>
+  <p>Enter one product and what goes into it. This checks it against the India-UK trade deal and shows what is missing. Everything stays in this browser.</p>
+  <p class="early"><strong>Early version.</strong> No customs expert has checked its rules yet, so don't sign an origin declaration on this result alone.</p>
+</header>
+<main>
+  <div class="stack">
+    <section aria-labelledby="h-p">
+      <h2 id="h-p">Your product</h2>
+      <p id="example" class="note" style="margin:0 0 12px">This is an example with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
+      <div class="fields">
+        <label>Name<input id="p-name"></label>
+        <label>Product code (HS, 6 digits)<input id="p-hs" inputmode="numeric"></label>
+        <label>Currency<input id="p-currency" maxlength="3"></label>
+        <label>Factory price of one unit<input id="p-exWorks" class="num" inputmode="decimal"></label>
+        <label>FOB price of one unit<input id="p-fob" class="num" inputmode="decimal"></label>
+        <label>Normal UK duty, % (if known)<input id="p-dutyRate" class="num" inputmode="decimal"></label>
+        <label>Net weight, kg (food only)<input id="p-netWeight" class="num" inputmode="decimal"></label>
+      </div>
+      <div class="rule" id="rule" hidden></div>
+    </section>
+    <section aria-labelledby="h-m">
+      <h2 id="h-m">What goes into one unit</h2>
+      <div id="mats"></div>
+      <div class="row"><button id="add">Add a material</button><button id="paste">Paste from a spreadsheet</button></div>
+    </section>
+    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div></section>
+  </div>
+  <section class="result" aria-labelledby="h-r"><h2 id="h-r">Result</h2><div id="live" class="sr" aria-live="polite"></div><div id="out"></div></section>
+</main>
+<article id="file"></article>
+<dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h"></h2><textarea aria-label="Text to copy"></textarea><div class="row" style="margin-top:12px"><button class="main" id="dlg-copy">Copy</button><button data-close>Close</button></div></dialog>
+<dialog id="dlg-paste" aria-labelledby="dp-h"><h2 id="dp-h">Paste from a spreadsheet</h2><p>One material per line, in this order: name, code, cost, made in, supplier. Write "India proof" where you hold the supplier's proof.</p><textarea aria-label="Rows" placeholder="Cotton fabric, 520832, 330, China, Mill name"></textarea><div class="row" style="margin-top:12px"><button class="main" id="paste-ok">Add these</button><button data-close>Cancel</button></div></dialog>
+<script>(() => {
+'use strict';
+const EXAMPLE = {"name":"Embroidered cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"dutyRate":12,"materials":[{"name":"Cotton fabric","hs":"520832","value":330,"origin":"other","supplier":"Mill in China"},{"name":"Embroidered panel","hs":"581092","value":62,"origin":"IN","supplier":"Lucknow Chikan Works"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping","supplier":""}],"answers":{"realWork":true,"directRoute":true}};
+// India-UK CETA, Annex 3A (product specific rules of origin), HS 2022.
+// Source: https://assets.publishing.service.gov.uk/media/687e5e378adf4250705c96db/uk_india_ceta_annex3a_product_specific_rules_of_origin.pdf
+// Read on 24 Dec 2026 through a page reader, twice, and compared. Check a row against the PDF before relying on it.
+//
+// One row per line: code | flags | description | rule | variant label (optional)
+//   flags: x = "ex" (rows for narrower codes take over), ? = layout unclear in the source, needs a check by a person
+//   rule:  + means and, / means or
+//   WO CC CTH CTSH STD Q(ex-works build-down, FOB build-down, build-up) MELT ELECTRO REACTION BLEND MIX
+//   CTH-1805 means materials from 1805 may not be used to meet the change
+//   LIM(10,11;30) means non-originating chapter 10 and 11 materials stay within 30% of value or net weight
+const TEXT = `
+01||Live animals|WO
+02||Meat and edible meat offal|WO
+03||Fish and shellfish|WO
+04||Dairy, eggs, honey|WO
+05||Other products of animal origin|WO
+06||Live plants and cut flowers|WO
+07||Vegetables|WO
+08|x|Fruit and nuts|WO
+0812||Fruit and nuts, provisionally preserved|CTH
+0813||Dried fruit and mixtures of nuts or dried fruits|CTH
+09|x|Coffee, tea and spices|WO
+090112||Coffee, not roasted, decaffeinated|CTSH
+090121||Coffee, roasted, not decaffeinated|CTSH
+090122||Coffee, roasted, decaffeinated|CTSH
+090190||Coffee husks, skins and substitutes|CTSH
+090210||Green tea, packs up to 3 kg|CTSH/BLEND
+090220||Green tea, packs over 3 kg|CC/BLEND
+090230||Black tea, packs up to 3 kg|CTSH/BLEND
+090240||Black tea, packs over 3 kg|CC/BLEND
+10||Cereals|WO
+11|x|Milling products, malt, starches|WO
+1101||Wheat or meslin flour|CC
+1102||Other cereal flours|CC
+110319||Groats and meal of other cereals|CC
+110320|x|Pellets|CC|Pellets of oats
+110320|x|Pellets|WO|Other pellets
+110412||Rolled or flaked oats|CC
+110422||Other worked oats|CC
+1107||Malt|CC
+12||Oil seeds, medicinal plants, fodder|WO
+13||Gums, resins and plant extracts|CC
+14||Plaiting materials and other vegetable products|WO
+15|x|Fats and oils|CTH+STD
+1505||Wool grease and lanolin|CC
+151211||Sunflower or safflower oil, crude|CC
+151219||Sunflower or safflower oil, other|CC
+151221||Cotton-seed oil, crude|CC
+151229||Cotton-seed oil, other|CC
+151411||Low erucic acid rape oil, crude|CC
+151419||Low erucic acid rape oil, other|CTSH
+151491||Other rape or mustard oil, crude|CC
+151499||Other rape or mustard oil, other|CTSH
+1515||Other fixed vegetable fats and oils|CC
+1516||Hydrogenated or re-esterified fats and oils|CC
+1518||Boiled, oxidised or otherwise modified fats and oils|CC
+1520||Crude glycerol|CC
+1521||Vegetable waxes and beeswax|CTH
+16||Prepared meat, fish or insects|CC
+17|x|Sugars and sugar confectionery|CC
+1702||Other sugars, syrups, caramel|CTH
+1704||Sugar confectionery without cocoa|CTH
+18|x|Cocoa and cocoa preparations|WO
+1806|x|Chocolate and food with cocoa|CTH-1805
+180690||Other chocolate and food with cocoa|CTH
+19|x|Preparations of cereals, flour or milk|CC+LIM(10,11;30)
+1901||Malt extract and food preparations of flour|CC
+1904||Puffed or roasted cereals, prepared cereals|CC+LIM(10,11;60)
+1905||Bread, pastry, cakes, biscuits|CTH
+20||Prepared vegetables, fruit and nuts|CTH+STD
+21|x|Miscellaneous food preparations|CC-04
+210310||Soya sauce|CTH
+210320||Tomato ketchup and tomato sauces|CTSH
+210330||Mustard flour and prepared mustard|CTH
+210390||Other sauces and mixed seasonings|CTSH
+2104||Soups and broths|CTSH
+2105||Ice cream|CTH
+2106||Other food preparations|CTH
+22|x|Beverages, spirits and vinegar|CC
+2203||Beer|CC-1901
+2204||Wine|CC-2009
+2205||Vermouth and flavoured wine|CC-2009
+2206||Cider, mead and other fermented drinks|CC-0409
+2208|x|Spirits|CTH+STD
+220830||Whiskies|CTH
+220850|x|Gin and Geneva|CTH|Gin in containers of 2 litres or less
+220850|x|Gin and Geneva|CTH+STD|Other
+23|x|Food industry residues and animal feed|CC
+2305||Ground-nut oil-cake|CTH+STD
+2306||Other vegetable oil-cake|CTH+STD
+2307||Wine lees|CTH+STD
+2308||Vegetable waste for animal feed|CTH+STD
+2309||Animal feed preparations|CTH
+24|x|Tobacco products|CTH
+2401||Unmanufactured tobacco|WO
+25||Salt, stone, lime and cement|CTSH+STD
+26||Ores, slag and ash|CTSH+STD
+27||Mineral fuels and oils|CTSH
+28||Inorganic chemicals|CTSH/STD/REACTION
+29||Organic chemicals|CTSH/STD/REACTION
+30||Medicines and pharmaceutical products|CTSH/STD/REACTION
+31|x|Fertilisers|CTSH/REACTION
+3105||Mixed fertilisers|CTH/REACTION
+32||Dyes, pigments, paints and inks|CTSH/STD/REACTION
+33||Essential oils, perfumes and cosmetics|CTH/REACTION/MIX
+34||Soap, detergents, waxes and candles|CTH/REACTION
+35||Proteins, modified starches, glues and enzymes|CTSH/REACTION
+36||Explosives, matches and fireworks|CTH/REACTION
+37||Photographic goods|CTH-3701-3702-3703/REACTION
+38||Miscellaneous chemical products|CTSH/REACTION
+39|x|Plastics and plastic articles|CTSH/REACTION
+3915||Plastic waste and scrap|WO/REACTION
+40|x|Rubber and rubber articles|CTH/STD
+4001||Natural rubber|WO
+4012||Retreaded or used tyres, solid tyres, flaps|CTSH+STD
+4014||Hygienic or pharmaceutical rubber articles|CTSH+STD
+4015||Rubber gloves and clothing|CTSH+STD
+41||Raw hides, skins and leather|CTSH+STD
+42||Leather goods, bags and wallets|CTH+STD
+43||Furskins and articles|CTH+STD
+44||Wood and wood articles|CTSH+STD
+45||Cork and cork articles|CTH+STD
+46||Basketware and plaited articles|CTSH+STD
+47||Pulp and waste paper|CTSH+STD
+48||Paper and paperboard articles|CTSH+STD
+49||Printed books and pictures|CTSH+STD
+50||Silk|CTH+STD
+51||Wool and animal hair fabric|CTH+STD
+52||Cotton yarn and fabric|CTH+STD
+53||Other vegetable fibres, jute, linen|CTH+STD
+54||Man-made filaments|CTH+STD
+55||Man-made staple fibres|CTH+STD
+56||Wadding, nonwovens, cordage|CTH+STD
+57||Carpets and floor coverings|CTH+STD
+58||Special woven fabrics, lace, embroidery|CTH+STD
+59||Coated or industrial textiles|CTH+STD
+60||Knitted fabrics|CTH+STD
+61||Knitted clothing|CTH+STD
+62||Woven clothing|CTH+STD
+63||Bed linen, towels and other made-up textiles|CTH+STD
+64||Footwear and parts|CTH
+65||Headgear and parts|CTH+STD
+66||Umbrellas and walking sticks|CTSH+STD
+67||Feathers, artificial flowers, hair articles|CTSH+STD
+68||Articles of stone, plaster and cement|CTSH+STD
+69||Ceramic products|CC
+70||Glass and glassware|CTH
+71|x|Precious stones, metals and jewellery|CTSH+STD
+7102||Diamonds, not set|CTSH+Q(6)
+7103||Precious and semi-precious stones|CTSH+Q(20)
+7106||Silver, unwrought or semi-manufactured|CTSH+Q(25)
+7110||Platinum, unwrought or semi-manufactured|CC
+711311|x|Silver jewellery|CTSH+Q(3.5)|Plain
+711311|x|Silver jewellery|CTSH+Q(6)|Studded with gemstones
+711311|x|Silver jewellery|CTSH+Q(7)|Studded with diamonds
+711311|x|Silver jewellery|CTSH+Q(3.5)|Parts
+711319|x|Gold jewellery|CTSH+Q(3.5)|Plain
+711319|x|Gold jewellery|CTSH+Q(6)|Studded with gemstones
+711319|x|Gold jewellery|CTSH+Q(7)|Studded with diamonds
+711319|x|Gold jewellery|CTSH+Q(6)|Studded with pearls
+711319|x|Gold jewellery|CTSH+Q(3.5)|Parts
+711320||Jewellery of base metal clad with precious metal|CTSH+Q(3.5)
+7114||Goldsmiths' and silversmiths' wares|CTSH+Q(3.5)
+7117||Imitation jewellery|CTSH+Q(35,40,30)
+7118||Coin|CTH+Q(1.5)
+72|x|Iron and steel|MELT
+7201|?|Pig iron|MELT+CTH+Q(50,55,45)
+7202|?|Ferro-alloys|MELT+CTH+Q(50,55,45)
+7203|?|Directly reduced iron|MELT+CTH+Q(50,55,45)
+7204|?|Iron and steel scrap|MELT+CTH+Q(50,55,45)
+7205|?|Iron and steel granules and powders|MELT+CTH+Q(50,55,45)
+73||Articles of iron or steel|CTH+Q(50,55,45)
+74||Copper and copper articles|CTSH+STD
+75||Nickel and nickel articles|CTSH+STD
+76|x|Aluminium and aluminium articles|CTSH+STD
+7601||Unwrought aluminium|STD/ELECTRO
+7602||Aluminium scrap|CTH/STD
+7603||Aluminium powders and flakes|CTH/STD
+7604||Aluminium bars and profiles|CTH/STD
+7605||Aluminium wire|CTH/STD
+7606||Aluminium plates and sheets|CTH/STD
+78||Lead and lead articles|CTSH+STD
+79||Zinc and zinc articles|CTSH+STD
+80||Tin and tin articles|CTSH+STD
+81||Other base metals|CTSH+STD
+82||Hand tools and cutlery|CTSH+STD
+83||Miscellaneous base metal articles|CTSH+STD
+84|x|Machinery and parts|CTSH+STD
+8401|x|Nuclear reactors and parts|CTSH/STD
+840140||Parts of nuclear reactors|CTH/STD
+8407||Petrol engines|CTH/Q(50,55,45)
+8408||Diesel engines|CTH/Q(50,55,45)
+8409||Engine parts|CTH/Q(50,55,45)
+8411|x|Gas turbines|CTSH/STD
+841191||Parts of turbo-jets|CTH/STD
+841199||Parts of other gas turbines|CTH/STD
+8413|x|Pumps for liquids|CTSH/STD
+841391||Parts of pumps|CTH/STD
+841392||Parts of liquid elevators|CTH/STD
+8414|x|Air pumps, compressors and fans|CTSH/STD
+841490||Parts of air pumps, compressors and fans|CTH/STD
+8415|x|Air conditioners|CTSH/STD
+841590||Parts of air conditioners|CTH/STD
+8419|x|Heating and cooling plant|CTSH/STD
+841990||Parts of heating and cooling plant|CTH/STD
+8421|x|Centrifuges and filters|CTSH/STD
+842191||Parts of centrifuges|CTH/STD
+842199||Parts of filters|CTH/STD
+8430||Earth moving and boring machines|CTH/STD
+8431||Parts of lifting and earth moving machines|CTH/STD
+8443|x|Printers and copiers|CTSH/STD
+844391||Parts of printing machinery|CTH/STD
+844399||Parts of other printers|CTH/STD
+8460||Grinding and polishing machine tools|CTH/STD
+8462||Forging, bending and pressing machine tools|CTH/STD
+8479|x|Other machines with their own function|CTSH/STD
+847990||Parts of 8479 machines|CTH/STD
+8481|x|Taps and valves|CTSH/STD
+848190||Parts of taps and valves|CTH/STD
+8483||Shafts, bearings housings, gears and couplings|CTH/Q(50,55,45)
+85|x|Electrical machinery and parts|CTSH+STD
+8501||Electric motors and generators|CTH/STD
+8502||Generating sets|CTH/STD
+8503||Parts of motors and generators|CTH/STD
+8504|x|Transformers and converters|CTSH/STD
+850490||Parts of transformers and converters|CTH/STD
+8506|x|Primary batteries|CTSH/STD
+850690||Parts of primary batteries|CTH/STD
+8507||Rechargeable batteries|CTH/Q(40)
+8511|x|Engine ignition and starting equipment|CTSH/STD
+851190||Parts of ignition equipment|CTH/STD
+8517|x|Phones and network equipment|CTSH/STD
+851771||Aerials and their parts|CTH/STD
+851779||Other parts of phones and network equipment|CTH/STD
+8536||Switches, fuses, plugs and connectors|CTH/STD
+8537||Control panels and cabinets|CTH/STD
+8538||Parts for switches and panels|CTH/STD
+8539|x|Lamps and LED light sources|CTSH/STD
+853951||LED modules|CTH/STD
+853990||Parts of lamps|CTH/STD
+8541|x|Semiconductor devices|CTSH/STD
+854142||Solar cells, not in modules|CTSH+STD
+854143||Solar cells in modules or panels|CTSH+STD
+854149||Other photosensitive devices|CTSH+STD
+854159||Other semiconductor devices|CTSH+STD
+854390||Parts of other electrical machines|CTH/STD
+8544||Insulated wire and cable|CTSH/STD
+86||Railway vehicles and equipment|CTSH+STD
+87|x|Vehicles and parts|CTH+Q(45,50,40)
+8703||Cars|Q(35)
+8706||Chassis with engines|CTH/Q(50,55,45)
+8707|?|Vehicle bodies|CTH/Q(50,55,45)
+8708|?|Vehicle parts and accessories|CTH/Q(50,55,45)
+8711||Motorcycles|Q(50,55,40)
+8714||Parts of motorcycles and bicycles|CTH/Q(50,55,40)
+8716||Trailers and other vehicles without engines|CTSH+STD
+88||Aircraft and parts|CTH/STD
+89||Ships and boats|CTSH+STD
+90|x|Optical, medical and measuring instruments|CTSH+STD
+901814||Scintigraphic apparatus|CTSH/STD
+901841||Dental drill engines|CTSH/STD
+901849||Other dental instruments|CTSH/STD
+901850||Other eye instruments|CTSH/STD
+901910||Massage and mechano-therapy apparatus|CTH/STD
+9020||Breathing appliances and gas masks|CTH/STD
+902121||Artificial teeth|CTSH/STD
+902129||Other dental fittings|CTSH/STD
+902139||Other artificial body parts|CTH
+902213||Dental X-ray apparatus|CTSH/STD
+902214||Medical X-ray apparatus|CTSH/STD
+902229||Other radiation apparatus|CTSH/STD
+902290||X-ray parts and accessories|CTSH+Q(35,40,30)
+91||Clocks and watches|CTSH+STD
+92||Musical instruments|CTH+STD
+93||Arms and ammunition|CTH+STD
+94||Furniture, bedding and lamps|CTH+STD
+95||Toys, games and sports goods|CTH+STD
+96||Miscellaneous manufactured articles|CTSH+STD
+97||Works of art and antiques|CTSH+STD
+`;
+
+const AGREEMENT = {
+  id: 'uk-india-ceta',
+  name: 'India-UK trade deal (CETA)',
+  partners: ['IN', 'GB'],
+  inForce: '2026-07-15',
+  recordYears: { exporter: 5, importer: 4 },
+  proofMonths: 12,
+  sources: {
+    rules: 'https://assets.publishing.service.gov.uk/media/687e5e378adf4250705c96db/uk_india_ceta_annex3a_product_specific_rules_of_origin.pdf',
+    chapter: 'https://assets.publishing.service.gov.uk/media/687e58acae8555bab409a070/uk_india_ceta_chapter_3_rules_of_origin.pdf',
+    form: 'https://assets.publishing.service.gov.uk/media/687e5e56791bb4d8c309a068/uk_india_ceta_annex3b_origin_declaration_template.pdf',
+  },
+  standardQvc: [40, 45, 35],
+};
+
+function parseTerm(term) {
+  let m;
+  if ((m = /^Q\(([\d.,]+)\)$/.exec(term))) {
+    const n = m[1].split(',').map(Number);
+    return { kind: 'QVC', min: n.length === 1 ? [n[0], n[0], n[0]] : n };
+  }
+  if (term === 'STD') return { kind: 'QVC', min: AGREEMENT.standardQvc, standard: true };
+  if ((m = /^LIM\(([\d,]+);(\d+)\)$/.exec(term))) return { kind: 'LIMIT', chapters: m[1].split(','), max: Number(m[2]) };
+  if ((m = /^(CC|CTH|CTSH)((?:-\d+)*)$/.exec(term))) {
+    return { kind: 'SHIFT', level: m[1], digits: { CC: 2, CTH: 4, CTSH: 6 }[m[1]], exclude: m[2].split('-').filter(Boolean) };
+  }
+  if (term === 'WO') return { kind: 'WO' };
+  if (['MELT', 'ELECTRO', 'REACTION', 'BLEND', 'MIX'].includes(term)) return { kind: 'PROCESS', process: term };
+  throw new Error(`Unknown rule term: ${term}`);
+}
+
+const RULES = TEXT.trim().split('\n').map((line) => {
+  const [code, flags, description, rule, variant] = line.split('|');
+  return {
+    code, description, rule,
+    ex: flags.includes('x'),
+    unsure: flags.includes('?'),
+    variant: variant || null,
+    options: rule.split('/').map((o) => o.split('+').map(parseTerm)),
+  };
+});
+
+/** All rows for the narrowest code that covers this product. More than one means the user has to say which fits. */
+function findRules(hs) {
+  for (let len = 6; len >= 2; len -= 2) {
+    const rows = RULES.filter((r) => r.code.length === len && hs.startsWith(r.code));
+    if (rows.length && hs.length >= len) return rows;
+  }
+  return [];
+}
+
+
+
+const PARTNERS = new Set(AGREEMENT.partners);
+const SHIFT_WORDS = { CC: ['chapter', 2], CTH: ['heading', 4], CTSH: ['subheading', 6] };
+const PROCESS_WORDS = {
+  MELT: 'the steel is melted and poured in India or the UK',
+  ELECTRO: 'the metal goes through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap',
+  REACTION: 'a chemical reaction in India or the UK makes a new substance',
+  BLEND: 'the tea is blended in India or the UK',
+  MIX: 'the product is made by controlled mixing or blending to a set recipe in India or the UK',
+};
+// How a part of the product counts. (Articles 3.11, 3.12 and 3.13)
+const ROLES = {
+  material: { label: 'Part of the product', shift: true, value: true },
+  accessory: { label: 'Accessory in the price', shift: false, value: true },
+  retail: { label: 'Retail packaging', shift: false, value: true },
+  shipping: { label: 'Shipping carton', shift: false, value: false },
+  indirect: { label: 'Used up in production', shift: false, value: false },
+};
+const ORIGINS = {
+  'IN-proof': { label: 'India, with supplier proof', originating: true },
+  IN: { label: 'India, no proof yet', originating: false, provable: true },
+  'GB-proof': { label: 'UK, with proof', originating: true },
+  GB: { label: 'UK, no proof yet', originating: false, provable: true },
+  other: { label: 'Another country', originating: false },
+  unknown: { label: 'Not known', originating: false },
+};
+
+const cleanHs = (hs) => String(hs ?? '').replace(/\D/g, '');
+const pct = (n) => `${(Math.round(n * 100) / 100).toString()}%`;
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+const number = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
+
+/** Limits for small amounts of non-qualifying material. (Article 3.9) */
+function toleranceFor(hs) {
+  const ch = Number(hs.slice(0, 2));
+  if ([1, 2, 3, 5, 6, 10, 14].includes(ch)) return { max: 7.5, weight: true };
+  if (ch <= 24) return { max: 12.5, weight: true };
+  return { max: 12.5, weight: false };
+}
+
+/** Reads and checks the input. Returns the tidy product and a list of problems that stop the check. */
+function readInput(input) {
+  const problems = [];
+  const hs = cleanHs(input.hs).slice(0, 6);
+  if (hs.length < 6) problems.push('Enter at least six digits of the product code.');
+  const exw = number(input.exWorks);
+  const fob = number(input.fob);
+  const values = { exWorks: exw > 0 ? exw : null, fob: fob > 0 ? fob : null };
+  if (!values.exWorks && !values.fob) problems.push('Enter the factory price or the FOB price of one unit.');
+  if (values.exWorks && values.fob && values.fob < values.exWorks) problems.push('The FOB price is lower than the factory price. FOB includes the cost of reaching the ship, so check both.');
+  const materials = (input.materials ?? []).map((m, i) => {
+    const value = number(m.value);
+    const name = String(m.name || `Line ${i + 1}`).trim();
+    if (!(value >= 0)) problems.push(`Enter a value for ${name}.`);
+    if (m.origin && !ORIGINS[m.origin]) problems.push(`${name} has an origin this tool does not know: ${m.origin}.`);
+    if (m.role && !ROLES[m.role]) problems.push(`${name} has a type this tool does not know: ${m.role}.`);
+    const weight = number(m.weight);
+    return { index: i, name, hs: cleanHs(m.hs), value: value >= 0 ? value : 0, weight: weight >= 0 ? weight : null, origin: m.origin || 'unknown', role: m.role || 'material', supplier: m.supplier || '' };
+  });
+  const top = Math.max(values.exWorks ?? 0, values.fob ?? 0);
+  const total = sum(materials.filter((m) => ROLES[m.role]?.value), (m) => m.value);
+  if (top && total > top) problems.push('The materials cost more than the product price. Use the same currency, for one unit.');
+  const netWeight = number(input.netWeight);
+  return { product: { hs, values, netWeight: netWeight > 0 ? netWeight : null, answers: input.answers ?? {}, name: input.name || 'Product' }, materials, problems };
+}
+
+const isOriginating = (m) => ORIGINS[m.origin].originating;
+
+function applyTolerance(product, list) {
+  const limit = toleranceFor(product.hs);
+  const base = Math.max(product.values.exWorks ?? 0, product.values.fob ?? 0);
+  const byValue = (sum(list, (m) => m.value) / base) * 100;
+  if (byValue <= limit.max) return { ok: true, text: `These come to ${pct(byValue)} of the product value, inside the ${pct(limit.max)} allowance for small amounts.` };
+  if (limit.weight && product.netWeight && list.every((m) => m.weight !== null)) {
+    const byWeight = (sum(list, (m) => m.weight) / product.netWeight) * 100;
+    if (byWeight <= limit.max) return { ok: true, text: `These come to ${pct(byWeight)} of the net weight, inside the ${pct(limit.max)} allowance for small amounts.` };
+  }
+  return { ok: false, text: `These come to ${pct(byValue)} of the product value, over the ${pct(limit.max)} allowance for small amounts.` };
+}
+
+function testShift(term, product, materials) {
+  const [word, digits] = SHIFT_WORDS[term.level];
+  const foreign = materials.filter((m) => ROLES[m.role].shift && !isOriginating(m));
+  const title = `Change of ${word}`;
+  const code = product.hs.slice(0, digits);
+  const need = `Every material without proof of Indian or UK origin must have a ${word} code other than ${code}${term.exclude.length ? `, and must not come from ${term.exclude.join(', ')}` : ''}.`;
+  const bad = [];
+  const unclear = [];
+  for (const m of foreign) {
+    const longest = Math.max(digits, ...term.exclude.map((e) => e.length));
+    const excluded = term.exclude.some((e) => m.hs.startsWith(e));
+    const same = m.hs.length >= digits && m.hs.slice(0, digits) === code;
+    if (excluded || same) bad.push(m);
+    else if (m.hs.length < digits) {
+      // A short code that already differs settles it; otherwise more digits are needed.
+      if (!m.hs || code.startsWith(m.hs)) unclear.push(m);
+      else if (term.exclude.some((e) => e.startsWith(m.hs))) unclear.push(m);
+    } else if (term.exclude.some((e) => e.startsWith(m.hs) && m.hs.length < longest)) unclear.push(m);
+  }
+  const out = { title, need, materials: bad.map((m) => m.index) };
+  if (!foreign.length) return { ...out, state: 'pass', found: 'All materials have proof of Indian or UK origin.' };
+  if (bad.length) {
+    const tol = applyTolerance(product, bad);
+    const names = bad.map((m) => m.name).join(', ');
+    if (!tol.ok) return { ...out, state: 'fail', found: `${names} did not change ${word}. ${tol.text}` };
+    if (!unclear.length) return { ...out, state: 'pass', found: `${names} did not change ${word}. ${tol.text}`, tolerance: true };
+    // Could the unclear ones push it over the allowance?
+    const worst = applyTolerance(product, [...bad, ...unclear]);
+    if (worst.ok) return { ...out, state: 'pass', found: worst.text, tolerance: true };
+  }
+  if (unclear.length && applyTolerance(product, unclear).ok) return { ...out, state: 'pass', found: applyTolerance(product, unclear).text, tolerance: true };
+  if (unclear.length) return { ...out, state: 'unknown', ask: `Add at least ${digits} digits of the code for ${unclear.map((m) => m.name).join(', ')}.`, found: 'Some material codes are too short to tell.' };
+  return { ...out, state: 'pass', found: `${foreign.length === 1 ? 'The one' : `All ${foreign.length}`} material${foreign.length === 1 ? '' : 's'} without proof changed ${word}.` };
+}
+
+function valueContent(product, materials) {
+  const counted = materials.filter((m) => ROLES[m.role].value);
+  const vnm = sum(counted.filter((m) => !isOriginating(m)), (m) => m.value);
+  const vom = sum(counted.filter(isOriginating), (m) => m.value);
+  const { exWorks, fob } = product.values;
+  return {
+    vnm, vom,
+    downExw: exWorks ? ((exWorks - vnm) / exWorks) * 100 : null,
+    downFob: fob ? ((fob - vnm) / fob) * 100 : null,
+    // Either price may be used for the build-up method; the lower one gives the higher share.
+    up: (vom / Math.min(exWorks ?? Infinity, fob ?? Infinity)) * 100,
+  };
+}
+
+function testValue(term, product, materials) {
+  const v = valueContent(product, materials);
+  const rows = [
+    ['factory price, taking off foreign materials', v.downExw, term.min[0]],
+    ['FOB price, taking off foreign materials', v.downFob, term.min[1]],
+    ['adding up Indian and UK materials', v.up, term.min[2]],
+  ].filter((r) => r[1] !== null).map(([method, got, need]) => ({ method, got, need, ok: got + 1e-9 >= need }));
+  const won = rows.find((r) => r.ok);
+  const best = rows.reduce((a, b) => (b.got - b.need > a.got - a.need ? b : a));
+  const show = won ?? best;
+  return {
+    title: 'Local value', rows, state: won ? 'pass' : 'fail', materials: [],
+    need: `Enough of the price must come from India or the UK. One method is enough: ${term.min[0]}% of the factory price, ${term.min[1]}% of the FOB price, or ${term.min[2]}% from adding up Indian and UK materials.`,
+    found: `${pct(show.got)} by ${show.method}. The mark is ${pct(show.need)}.`,
+  };
+}
+
+function testLimit(term, product, materials) {
+  const list = materials.filter((m) => ROLES[m.role].shift && !isOriginating(m) && term.chapters.some((c) => m.hs.startsWith(c)));
+  const noCode = materials.filter((m) => ROLES[m.role].shift && !isOriginating(m) && m.hs.length < 2);
+  const base = Math.max(product.values.exWorks ?? 0, product.values.fob ?? 0);
+  const byValue = (sum(list, (m) => m.value) / base) * 100;
+  const byWeight = product.netWeight && list.every((m) => m.weight !== null) ? (sum(list, (m) => m.weight) / product.netWeight) * 100 : null;
+  const out = { title: 'Cereal and flour limit', need: `Cereals and flour without proof of Indian or UK origin must stay within ${term.max}% of the value or the net weight.`, materials: list.map((m) => m.index) };
+  if (byValue <= term.max || (byWeight !== null && byWeight <= term.max)) {
+    if (noCode.length) return { ...out, state: 'unknown', found: 'Some material codes are missing.', ask: `Add the code for ${noCode.map((m) => m.name).join(', ')}.` };
+    return { ...out, state: 'pass', found: `They come to ${pct(byValue)} of the value${byWeight === null ? '' : ` and ${pct(byWeight)} of the net weight`}.` };
+  }
+  return { ...out, state: 'fail', found: `They come to ${pct(byValue)} of the value${byWeight === null ? '' : ` and ${pct(byWeight)} of the net weight`}.` };
+}
+
+function testWhollyObtained(product, materials) {
+  const foreign = materials.filter((m) => ROLES[m.role].shift && !isOriginating(m));
+  const out = { wholly: true, title: 'Grown or made only here', need: 'The product must be grown, raised or made in India or the UK from start to finish.', materials: foreign.map((m) => m.index) };
+  if (foreign.length) {
+    const tol = applyTolerance(product, foreign);
+    if (!tol.ok) return { ...out, state: 'fail', found: `${foreign.map((m) => m.name).join(', ')} ${foreign.length === 1 ? 'has' : 'have'} no proof of Indian or UK origin. ${tol.text}` };
+  }
+  return testAnswer('whollyObtained', product, { ...out, yes: 'You said it is.', no: 'You said it is not.', ask: 'Is the product grown, raised or made in India or the UK from start to finish?' });
+}
+
+function testAnswer(key, product, t) {
+  const a = product.answers[key];
+  const { yes, no, ask, ...out } = t;
+  if (a === true) return { ...out, state: 'pass', found: yes };
+  if (a === false) return { ...out, state: 'fail', found: no };
+  return { ...out, state: 'unknown', found: 'Not answered yet.', ask, question: key };
+}
+
+function testTerm(term, product, materials) {
+  switch (term.kind) {
+    case 'SHIFT': return testShift(term, product, materials);
+    case 'QVC': return testValue(term, product, materials);
+    case 'LIMIT': return testLimit(term, product, materials);
+    case 'WO': return testWhollyObtained(product, materials);
+    default: return testAnswer(term.process, product, {
+      title: 'Production step', need: `The rule asks that ${PROCESS_WORDS[term.process]}.`, materials: [],
+      yes: 'You said this happens.', no: 'You said this does not happen.', ask: `Is it true that ${PROCESS_WORDS[term.process]}?`,
+    });
+  }
+}
+
+const all = (states) => (states.includes('fail') ? 'fail' : states.includes('unknown') ? 'unknown' : 'pass');
+const any = (states) => (states.includes('pass') ? 'pass' : states.includes('unknown') ? 'unknown' : 'fail');
+
+function evaluate(rule, product, materials) {
+  const paths = rule.options.map((terms) => {
+    const tests = terms.map((t) => testTerm(t, product, materials));
+    return { tests, state: all(tests.map((t) => t.state)) };
+  });
+  const everyPartProven = materials.some((m) => m.role === 'material') && materials.every((m) => !ROLES[m.role].shift || isOriginating(m));
+  const onlyLocal = everyPartProven && materials.every((m) => !ROLES[m.role].value || isOriginating(m) || m.role === 'retail');
+  // Article 3.2(b): made only from materials that already qualify, whatever the product rule says.
+  const state = onlyLocal ? 'pass' : any(paths.map((p) => p.state));
+  return { paths, state, onlyLocal };
+}
+
+/** Which missing supplier proofs would turn a no into a yes? Tries the smallest groups first. */
+function proofsThatHelp(rule, product, materials) {
+  const open = materials.filter((m) => ORIGINS[m.origin].provable && ROLES[m.role].value).slice(0, 12);
+  const found = [];
+  for (let size = 1; size <= open.length && !found.length; size++) {
+    for (const group of combinations(open, size)) {
+      const ids = new Set(group.map((m) => m.index));
+      const next = materials.map((m) => (ids.has(m.index) ? { ...m, origin: `${m.origin}-proof` } : m));
+      if (evaluate(rule, product, next).state === 'pass') found.push(group.map((m) => ({ index: m.index, name: m.name, supplier: m.supplier, value: m.value })));
+    }
+  }
+  return found.sort((a, b) => sum(a, (m) => m.value) - sum(b, (m) => m.value)).slice(0, 3);
+}
+function* combinations(list, size, start = 0, picked = []) {
+  if (picked.length === size) { yield picked; return; }
+  for (let i = start; i <= list.length - (size - picked.length); i++) yield* combinations(list, size, i + 1, [...picked, list[i]]);
+}
+
+function check(input) {
+  const { product, materials, problems } = readInput(input);
+  if (problems.length) return { verdict: 'incomplete', problems, product, materials };
+  const rows = findRules(product.hs);
+  if (!rows.length) return { verdict: 'incomplete', problems: [`No rule was found for ${product.hs}. Check the code.`], product, materials };
+  if (rows.length > 1 && !(Number(input.variant) >= 0 && Number(input.variant) < rows.length && input.variant !== null && input.variant !== '')) {
+    return { verdict: 'choose', variants: rows.map((r) => r.variant), problems: ['This code has more than one rule. Pick the line that describes the product.'], product, materials, rule: rows[0] };
+  }
+  const rule = rows.length > 1 ? rows[Number(input.variant)] : rows[0];
+  const farm = rule.options.some((terms) => terms.some((t) => t.kind === 'WO'));
+  if (!farm && !materials.some((m) => m.role === 'material')) return { verdict: 'incomplete', problems: ['Add the materials that go into one unit.'], product, materials, rule };
+  const main = evaluate(rule, product, materials);
+  const general = [
+    testAnswer('realWork', product, {
+      title: 'Real production', need: 'Packing, labelling, sorting, cleaning or simple assembly alone is not enough.', materials: [],
+      yes: 'You said more than that is done here.', no: 'You said only simple work is done here.', ask: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+    }),
+    testAnswer('directRoute', product, {
+      title: 'Route', need: 'The goods must travel straight to the UK, or stay under customs control anywhere they stop.', materials: [],
+      yes: 'You said they do.', no: 'You said they do not.', ask: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+    }),
+  ];
+  const state = all([main.state, ...general.map((t) => t.state)]);
+  const verdict = { pass: 'qualifies', fail: 'no', unknown: 'unclear' }[state];
+  const open = [...(main.state === 'unknown' ? main.paths.filter((p) => p.state === 'unknown').flatMap((p) => p.tests) : []), ...general].filter((t) => t.state === 'unknown');
+  const criterion = state !== 'pass' ? null : main.onlyLocal ? 'PE' : main.paths.find((p) => p.state === 'pass').tests.some((t) => t.wholly) ? 'WO' : 'PSR';
+  return {
+    verdict, rule, criterion, paths: main.paths, general, onlyLocal: main.onlyLocal,
+    questions: open.map((t) => ({ key: t.question ?? null, text: t.ask })),
+    help: main.state === 'pass' ? [] : proofsThatHelp(rule, product, materials),
+    value: valueContent(product, materials), product, materials,
+    warnings: [
+      ...(rule.unsure ? [`The layout of the official table is unclear for ${rule.code}. Read that row yourself before you rely on this.`] : []),
+      ...(product.answers.MELT === true && materials.some((m) => m.role === 'material' && !isOriginating(m) && m.hs.startsWith('72')) ? ['You said the steel is melted and poured here, but the list has steel without proof of Indian or UK origin. Check which is right.'] : []),
+      ...(materials.some((m) => m.origin === 'unknown') ? ['Materials with an unknown origin count as foreign.'] : []),
+    ],
+  };
+}
+
+/** The rule in plain words. */
+function ruleInWords(rule) {
+  const term = (t) => {
+    if (t.kind === 'SHIFT') return `foreign materials change ${SHIFT_WORDS[t.level][0]}${t.exclude.length ? `, and none come from ${t.exclude.join(', ')}` : ''}`;
+    if (t.kind === 'QVC') return new Set(t.min).size === 1 ? `at least ${t.min[0]}% local value` : `at least ${t.min[0]}% local value on the factory price (or ${t.min[1]}% on FOB, or ${t.min[2]}% by adding up)`;
+    if (t.kind === 'LIMIT') return `foreign cereals and flour stay within ${t.max}%`;
+    if (t.kind === 'WO') return 'the product is grown or made only in India or the UK';
+    return PROCESS_WORDS[t.process];
+  };
+  return rule.options.map((o) => o.map(term).join(', and ')).join('; or ');
+}
+
+
+
+
+const $ = (s, root = document) => root.querySelector(s);
+const KEY = 'origin-check-v1';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} };
+const line = () => ({ name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' });
+let state = load();
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.materials)) return { ...structuredClone(BLANK), ...s }; } catch { /* a private window or old data: start from the example */ }
+  return { ...structuredClone(BLANK), ...structuredClone(EXAMPLE), example: true };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage is off; the page still works */ } }
+const money = (n) => `${state.currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+function drawProduct() {
+  for (const k of ['name', 'hs', 'currency', 'exWorks', 'fob', 'netWeight', 'dutyRate']) $(`#p-${k}`).value = state[k] ?? '';
+}
+const options = (map, picked) => Object.entries(map).map(([k, v]) => `<option value="${k}"${k === picked ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
+function drawMaterials() {
+  $('#mats').innerHTML = state.materials.map((m, i) => `
+  <div class="mat" data-i="${i}">
+    <label class="first">Material<input data-k="name" value="${esc(m.name)}" placeholder="Cotton fabric"></label>
+    <label>Product code<input data-k="hs" inputmode="numeric" value="${esc(m.hs)}" placeholder="520832"></label>
+    <label>Cost per unit<input class="num" data-k="value" inputmode="decimal" value="${esc(m.value)}"></label>
+    <label>Made in<select data-k="origin">${options(ORIGINS, m.origin)}</select></label>
+    <label>Counts as<select data-k="role">${options(ROLES, m.role)}</select></label>
+    <label class="wide">Supplier<input data-k="supplier" value="${esc(m.supplier)}"></label>
+    <div class="end"><button class="quiet" data-remove="${i}" aria-label="Remove ${esc(m.name || `line ${i + 1}`)}">Remove</button></div>
+  </div>`).join('') || '<p class="note">No materials yet. Add each thing that goes into one unit, with its cost.</p>';
+}
+const TAGS = { pass: 'Met', fail: 'Not met', unknown: 'To answer' };
+const testHtml = (t) => `<div class="test"><h3>${esc(t.title)}<span class="tag ${t.state}">${TAGS[t.state]}</span></h3>
+  <p>${esc(t.found)}</p>${(t.rows ?? []).map((r) => `<div class="bar${r.ok ? '' : ' low'}"><i style="width:${Math.max(0, Math.min(100, r.got))}%"></i><b style="left:${r.need}%"></b></div><div class="bar-note"><span>By ${esc(r.method)}</span><span>${pct(r.got)}, needs ${pct(r.need)}</span></div>`).join('')}
+  <p class="need">${esc(t.need)}</p></div>`;
+
+const QUESTIONS = {
+  realWork: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+  directRoute: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+};
+function drawQuestions(r) {
+  const list = { ...QUESTIONS };
+  (r.paths ?? []).flatMap((p) => p.tests).forEach((t) => { if (t.question) list[t.question] = t.ask; });
+  for (const k of ['whollyObtained', 'MELT', 'ELECTRO', 'REACTION', 'BLEND', 'MIX']) if (!list[k] && k in state.answers && r.rule && asks(r.rule, k)) list[k] = ASKED[k];
+  Object.assign(ASKED, list);
+  $('#asks').innerHTML = Object.entries(list).map(([k, text]) => `<div class="ask"><p id="q-${k}">${esc(text)}</p><div class="yn" role="group" aria-labelledby="q-${k}">
+    <button data-answer="${k}" data-v="1" aria-pressed="${state.answers[k] === true}">Yes</button><button data-answer="${k}" data-v="0" aria-pressed="${state.answers[k] === false}">No</button></div></div>`).join('');
+}
+const ASKED = {
+  whollyObtained: 'Is the product grown, raised or made in India or the UK from start to finish?',
+  MELT: 'Is the steel melted and poured in India or the UK?', ELECTRO: 'Does the metal go through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap?',
+  REACTION: 'Does a chemical reaction in India or the UK make a new substance?', BLEND: 'Is the tea blended in India or the UK?', MIX: 'Is the product made by controlled mixing or blending to a set recipe in India or the UK?',
+};
+const asks = (rule, k) => rule.options.flat().some((t) => (k === 'whollyObtained' ? t.kind === 'WO' : t.process === k));
+
+const HEAD = {
+  qualifies: ['pass', 'Meets the origin rule', 'Your UK buyer can ask for the lower duty, with a signed origin declaration.'],
+  no: ['fail', 'Does not meet the rule yet', 'See what is missing below.'],
+  unclear: ['unknown', 'Not clear yet', 'Answer the open questions to get a result.'],
+  incomplete: ['unknown', 'More details needed', ''],
+  choose: ['unknown', 'Pick the matching rule', 'This code has more than one.'],
+};
+function draw() {
+  const r = check(state);
+  const code = cleanHs(state.hs).slice(0, 6);
+  const rows = code.length === 6 ? findRules(code) : [];
+  $('#rule').hidden = !rows.length;
+  if (rows.length) {
+    const pick = rows.length > 1;
+    const chosen = pick ? rows[state.variant] : rows[0];
+    $('#rule').innerHTML = `${pick ? `<label>Which one is it?<select id="variant"><option value="">Choose</option>${rows.map((x, i) => `<option value="${i}"${String(state.variant) === String(i) ? ' selected' : ''}>${esc(x.variant)}</option>`).join('')}</select></label>` : ''}
+      <strong>${esc(rows[0].description)}, rule ${rows[0].code}.</strong> ${chosen ? `To qualify, ${esc(ruleInWords(chosen))}.` : ''}`;
+  }
+  drawQuestions(r);
+  const [tone, title, sub] = HEAD[r.verdict];
+  let html = `<div class="verdict ${tone}"><strong>${title}</strong>${sub ? `<p>${sub}</p>` : ''}</div>`;
+  if (r.problems?.length) html += `<ul>${r.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+  const rate = Number(state.dutyRate);
+  const base = Number(state.fob) || Number(state.exWorks);
+  if (rate > 0 && base > 0 && ['qualifies', 'no'].includes(r.verdict)) html += `<p class="saving">${r.verdict === 'no' ? 'If it qualified, the' : 'The'} duty at stake is about <strong>${money((base * rate) / 100)}</strong> on each unit, at ${pct(rate)}.</p>`;
+  if (r.help?.length) {
+    const g = r.help[0];
+    html += `<div class="fix"><p><strong>${g.length === 1 ? 'One supplier proof would fix this.' : `${g.length} supplier proofs would fix this.`}</strong> Get proof of Indian or UK origin for ${esc(g.map((m) => (m.supplier ? `${m.name} (${m.supplier})` : m.name)).join(' and '))}.${r.help.length > 1 ? ` Other ways: ${esc(r.help.slice(1).map((x) => x.map((m) => m.name).join(' and ')).join('; '))}.` : ''}</p>
+      <div class="row"><button class="main" data-letter="${g.map((m) => m.index).join(',')}">Write the request</button><button data-proof="${g.map((m) => m.index).join(',')}">I have the proof</button></div></div>`;
+  }
+  if (r.paths) {
+    html += r.onlyLocal ? '<div class="test"><h3>Materials<span class="tag pass">Met</span></h3><p>Every material has proof of Indian or UK origin, so the product rule is not needed.</p></div>'
+      : r.paths.map((p, i) => (i ? '<p class="or">or, instead</p>' : '') + p.tests.map(testHtml).join('')).join('');
+    html += r.general.map(testHtml).join('');
+    html += r.warnings.map((w) => `<p class="note">${esc(w)}</p>`).join('');
+    html += '<div class="row" style="margin-top:14px"><button class="main" id="print">Print or save the proof file</button><button id="copy">Copy the facts for the form</button></div>';
+  }
+  html += `<p class="note">A first check, not a customs ruling. The lower rate itself is in the UK tariff. Have a customs expert confirm before you sign. <a href="${AGREEMENT.sources.rules}">Official rules</a>.</p>`;
+  $('#out').innerHTML = html;
+  $('#live').textContent = title;
+  const flagged = new Set((r.paths ?? []).filter((p) => r.verdict === 'no' && p.state === 'fail').flatMap((p) => p.tests).filter((t) => t.state === 'fail').flatMap((t) => t.materials));
+  document.querySelectorAll('.mat').forEach((el) => el.classList.toggle('flag', flagged.has(Number(el.dataset.i))));
+  $('#example').hidden = !state.example;
+  $('#file').innerHTML = proofFile(r);
+  save();
+}
+
+const CRITERIA = { WO: 'WO, wholly obtained', PE: 'PE, made only from qualifying materials', PSR: 'PSR, meets the product rule' };
+const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+function proofFile(r) {
+  if (!r.paths) return '';
+  const v = r.value;
+  return `<h1>Origin proof file: ${esc(state.name || 'Product')}</h1>
+  <p>${esc(AGREEMENT.name)}. Prepared ${today()}. Result: <strong>${HEAD[r.verdict][1]}</strong>${r.criterion ? ` (${CRITERIA[r.criterion]})` : ''}.</p>
+  <h2>Product</h2><p>Code ${esc(r.product.hs)}. Factory price ${state.exWorks ? money(state.exWorks) : 'not given'}. FOB price ${state.fob ? money(state.fob) : 'not given'}. All costs are for one unit.</p>
+  <p>Rule ${r.rule.code}${r.rule.variant ? ` (${esc(r.rule.variant)})` : ''}: ${esc(ruleInWords(r.rule))}.</p>
+  <h2>Materials</h2><table><tr><th>Material</th><th>Code</th><th>Cost</th><th>Made in</th><th>Counts as</th><th>Supplier</th></tr>
+  ${r.materials.map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.hs)}</td><td class="n">${money(m.value)}</td><td>${esc(ORIGINS[m.origin].label)}</td><td>${esc(ROLES[m.role].label)}</td><td>${esc(m.supplier)}</td></tr>`).join('')}</table>
+  <p>Materials with proof of Indian or UK origin: ${money(v.vom)}. All others: ${money(v.vnm)}.</p>
+  <h2>Checks</h2><table><tr><th>Check</th><th>Result</th><th>Working</th></tr>
+  ${(r.onlyLocal ? [] : r.paths.flatMap((p, i) => p.tests.map((t) => ({ ...t, title: r.paths.length > 1 ? `Option ${i + 1}: ${t.title}` : t.title })))).concat(r.general).map((t) => `<tr><td>${esc(t.title)}</td><td>${TAGS[t.state]}</td><td>${esc((t.rows ?? []).length ? t.rows.map((x) => `${pct(x.got)} by ${x.method} (needs ${pct(x.need)})`).join('; ') : t.found)}</td></tr>`).join('')}</table>
+  ${r.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}
+  <h2>Keep with this file</h2><p>Purchase invoices, supplier proofs, production records, the export invoice and transport papers. The exporter keeps them for at least ${AGREEMENT.recordYears.exporter} years, and the UK importer for at least ${AGREEMENT.recordYears.importer}. An origin declaration is valid for ${AGREEMENT.proofMonths} months.</p>
+  <p>This is a working paper, not the origin declaration and not a customs ruling.</p>`;
+}
+function factsText() {
+  const r = check(state);
+  return [`Facts for the India-UK origin declaration`, `Goods: ${state.name}`, `HS code (6 digits): ${r.product.hs}`, `Origin criterion: ${r.criterion ? CRITERIA[r.criterion] : 'none yet, the rule is not met'}`,
+    `Product rule: ${r.rule.code}, ${ruleInWords(r.rule)}`, '', 'Still to fill in: your name and contact details, IEC number, importer, invoice number and date, single or repeat shipments, signature.',
+    'The official form comes from DGFT Trade Connect. Sign it only when you hold the proof.'].join('\n');
+}
+function letterText(ids) {
+  const mats = ids.map((i) => state.materials[i]);
+  return `Hello,\n\nWe export goods to the UK under the India-UK trade deal and need proof of where these items were made:\n\n${mats.map((m) => `- ${m.name}${m.hs ? `, code ${m.hs}` : ''}`).join('\n')}\n\nPlease send a signed statement on your letterhead with:\n\n- the item, its code and our invoice numbers\n- the address where it was made\n- whether it meets the India-UK origin rule for its code, and how\n- the date, and the name of the person signing\n\nIf any part of it was imported, please tell us which part and its value. We have to keep this record for five years.\n\nThank you.`;
+}
+function openText(title, text) {
+  $('#dlg h2').textContent = title; $('#dlg textarea').value = text; $('#dlg').showModal();
+}
+
+/** Reads rows pasted from a spreadsheet: material, code, cost, origin, supplier. */
+function readRows(text) {
+  const words = [[/^(uk|gb|united kingdom|britain).*(proof|yes)/, 'GB-proof'], [/^(uk|gb|united kingdom|britain)/, 'GB'], [/^(in|india|bharat)\b.*(proof|yes)/, 'IN-proof'], [/^(in|india|bharat)\b/, 'IN'], [/^$|unknown|\?/, 'unknown']];
+  return text.split(/\r?\n/).filter((l) => l.trim()).map((l) => {
+    const c = (l.includes('\t') ? l.split('\t') : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)).map((x) => x.trim().replace(/^"|"$/g, ''));
+    const o = (c[3] ?? '').toLowerCase();
+    return { ...line(), name: c[0], hs: cleanHs(c[1]), value: (c[2] ?? '').replace(/[^\d.]/g, ''), origin: (words.find(([re]) => re.test(o)) ?? [null, 'other'])[1], supplier: c[4] ?? '' };
+  }).filter((m, i) => !(i === 0 && !m.hs && !m.value));
+}
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id?.startsWith('p-')) { const k = t.id.slice(2); if (k === 'hs' && cleanHs(t.value).slice(0, 6) !== cleanHs(state.hs).slice(0, 6)) { state.variant = null; state.answers = { realWork: state.answers.realWork, directRoute: state.answers.directRoute }; } state[k] = t.value; }
+  else if (t.id === 'variant') state.variant = t.value === '' ? null : Number(t.value);
+  else if (t.dataset.k) state.materials[t.closest('.mat').dataset.i][t.dataset.k] = t.value;
+  else return;
+  state.example = false;
+  draw();
+});
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.answer) { state.answers[b.dataset.answer] = b.dataset.v === '1'; draw(); $(`[data-answer="${b.dataset.answer}"][data-v="${b.dataset.v}"]`)?.focus(); }
+  else if (b.dataset.remove) { state.materials.splice(Number(b.dataset.remove), 1); drawMaterials(); draw(); $('#add').focus(); }
+  else if (b.dataset.proof) { b.dataset.proof.split(',').forEach((i) => { state.materials[i].origin += '-proof'; }); drawMaterials(); draw(); }
+  else if (b.dataset.letter) openText('Request to the supplier', letterText(b.dataset.letter.split(',').map(Number)));
+  else if (b.id === 'add') { state.materials.push(line()); drawMaterials(); draw(); $('.mat:last-of-type input').focus(); }
+  else if (b.id === 'paste') { $('#dlg-paste').showModal(); }
+  else if (b.id === 'paste-ok') { state.materials.push(...readRows($('#dlg-paste textarea').value)); $('#dlg-paste textarea').value = ''; $('#dlg-paste').close(); drawMaterials(); draw(); }
+  else if (b.id === 'new') { state = structuredClone(BLANK); state.materials = [line()]; drawAll(); $('#p-name').focus(); }
+  else if (b.id === 'print') window.print();
+  else if (b.id === 'copy') openText('Facts for the form', factsText());
+  else if (b.id === 'dlg-copy') { const t = $('#dlg textarea'); t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press Ctrl+C to copy'; }); setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
+  else if (b.dataset.close !== undefined) b.closest('dialog').close();
+});
+function drawAll() { drawProduct(); drawMaterials(); draw(); }
+drawAll();
+
+})();</script>
+</body>
+</html>
