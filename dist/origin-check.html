@@ -70,19 +70,38 @@ textarea{min-height:200px;resize:vertical}
 @media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}.result{position:static}}
 @media (max-width:560px){header,main{padding-inline:14px}section{padding:16px}.mat{grid-template-columns:repeat(2,minmax(0,1fr))}.mat .first{grid-column:1/-1}.mat .wide{grid-column:span 1}}
 @media print{body{background:#fff;color:#000;font-size:11pt}header,main{display:none}#file{display:block;padding:0}#file h1{font-size:17pt}#file h2{font-size:12pt;margin:14pt 0 4pt}#file table{width:100%;border-collapse:collapse}#file th,#file td{border:1px solid #777;padding:4pt 6pt;text-align:left;vertical-align:top}#file td.n{text-align:right}#file p{margin:4pt 0}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+.banner{padding:12px 14px;border-radius:5px;margin-bottom:14px}
+.list{max-width:1140px;margin:16px auto 4px}
+@media (max-width:1180px){.list{margin-inline:20px}}
+@media (max-width:560px){.list{margin-inline:14px}}
+#products tr[aria-current]{background:var(--desk)}#products button{min-height:42px;text-align:left}
+summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
+@media print{.list{display:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>Can your goods enter the UK at the lower duty?</h1>
-  <p>Enter one product and what goes into it. This checks it against the India-UK trade deal and shows what is missing. Everything stays in this browser.</p>
+  <p>Add your products and what goes into them, one at a time or from an Excel file. This checks each one against the India-UK trade deal and shows what is missing. Everything stays in this browser.</p>
   <p class="early"><strong>Early version.</strong> No customs expert has checked its rules yet, so don't sign an origin declaration on this result alone.</p>
 </header>
+<section class="list" aria-labelledby="h-l"><h2 id="h-l">Your products</h2>
+  <p id="example" class="note" style="margin:0 0 12px">These are examples with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
+  <div class="scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">Result</th><th scope="col">What is missing</th></tr></thead><tbody id="products"></tbody></table></div>
+  <div class="row" style="margin-top:14px"><button id="add-product">Add a product</button><button class="main" id="pick">Add many from a file</button><button id="results">Save the results for Excel</button></div>
+  <input type="file" id="f-many" accept=".xlsx,.csv,.tsv,.txt" hidden><div id="r-many" role="status"></div>
+  <details><summary>How the file should look</summary><p class="note">Excel or CSV, one row per material, with these column names: Product, Product code, Factory price, FOB price, Duty, Material, Material code, Cost, Made in, Supplier. Costs are for one unit. Leave the product columns blank on its second row and after. Write "India proof" where you hold the supplier's proof.</p></details>
+  <div id="plan"></div>
+</section>
 <main>
   <div class="stack">
     <section aria-labelledby="h-p">
       <h2 id="h-p">Your product</h2>
-      <p id="example" class="note" style="margin:0 0 12px">This is an example with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
+      <div class="row" style="margin-bottom:12px"><button class="quiet" id="remove-product">Remove this product</button></div>
       <div class="fields">
         <label>Name<input id="p-name"></label>
         <label>Product code (HS, 6 digits)<input id="p-hs" inputmode="numeric"></label>
@@ -99,7 +118,8 @@ textarea{min-height:200px;resize:vertical}
       <div id="mats"></div>
       <div class="row"><button id="add">Add a material</button><button id="paste">Paste from a spreadsheet</button></div>
     </section>
-    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div></section>
+    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div><div class="row" id="same-row" style="margin-top:12px"><button id="same">Use the first two answers for every product</button></div></section>
+    <section aria-labelledby="h-b"><h2 id="h-b">Backup</h2><p class="note" style="margin:0 0 12px">Your products are saved only in this browser on this device. Clearing the browser erases them, so keep a backup.</p><div class="row"><button id="backup">Save a backup</button><button id="restore">Open a backup</button></div><input type="file" id="f-backup" accept=".json" hidden><p class="note" id="r-backup" role="status"></p></section>
   </div>
   <section class="result" aria-labelledby="h-r"><h2 id="h-r">Result</h2><div id="live" class="sr" aria-live="polite"></div><div id="out"></div></section>
 </main>
@@ -108,7 +128,7 @@ textarea{min-height:200px;resize:vertical}
 <dialog id="dlg-paste" aria-labelledby="dp-h"><h2 id="dp-h">Paste from a spreadsheet</h2><p>One material per line, in this order: name, code, cost, made in, supplier. Write "India proof" where you hold the supplier's proof.</p><textarea aria-label="Rows" placeholder="Cotton fabric, 520832, 330, China, Mill name"></textarea><div class="row" style="margin-top:12px"><button class="main" id="paste-ok">Add these</button><button data-close>Cancel</button></div></dialog>
 <script>(() => {
 'use strict';
-const EXAMPLE = {"name":"Embroidered cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"dutyRate":12,"materials":[{"name":"Cotton fabric","hs":"520832","value":330,"origin":"other","supplier":"Mill in China"},{"name":"Embroidered panel","hs":"581092","value":62,"origin":"IN","supplier":"Lucknow Chikan Works"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping","supplier":""}],"answers":{"realWork":true,"directRoute":true}};
+const EXAMPLE = [{"name":"Embroidered cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"dutyRate":12,"materials":[{"name":"Cotton fabric","hs":"520832","value":330,"origin":"other","supplier":"Mill in China"},{"name":"Embroidered panel","hs":"581092","value":62,"origin":"IN","supplier":"Lucknow Chikan Works"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping","supplier":""}],"answers":{"realWork":true,"directRoute":true}},{"name":"Men's cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"materials":[{"name":"Cotton fabric","hs":"520832","value":260,"origin":"other","supplier":"Mill in China"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Sewing thread","hs":"540110","value":9,"origin":"IN","supplier":"Local dealer"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Polybag","hs":"392321","value":4,"origin":"IN-proof","role":"retail"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping"}],"answers":{"realWork":true,"directRoute":true}},{"name":"Brass tap","hs":"848180","currency":"INR","exWorks":1000,"fob":1040,"materials":[{"name":"Brass rod","hs":"740721","value":390,"origin":"IN","supplier":"Jamnagar Brass"},{"name":"Tap body casting","hs":"848190","value":240,"origin":"other","supplier":"Importer in Delhi"},{"name":"Rubber washers","hs":"401693","value":10,"origin":"other"}],"answers":{"realWork":true,"directRoute":true}}];
 // India-UK CETA, Annex 3A (product specific rules of origin), HS 2022.
 // Source: https://assets.publishing.service.gov.uk/media/687e5e378adf4250705c96db/uk_india_ceta_annex3a_product_specific_rules_of_origin.pdf
 // Read on 24 Dec 2026 through a page reader, twice, and compared. Check a row against the PDF before relying on it.
@@ -717,21 +737,168 @@ function ruleInWords(rule) {
   return rule.options.map((o) => o.map(term).join(', and ')).join('; or ');
 }
 
+// Checks a whole product list at once and works out which supplier to write to first.
+
+
+const NAMES = {
+  product: ['product', 'product name', 'finished product', 'finished good', 'style', 'item', 'sku'], productHs: ['product code', 'product hs', 'product hs code', 'hs code', 'finished hs'],
+  exWorks: ['factory price', 'ex works', 'ex works price', 'exw', 'exw price'], fob: ['fob', 'fob price', 'price'], dutyRate: ['duty', 'uk duty', 'duty %', 'duty rate'], netWeight: ['net weight', 'net weight kg'], currency: ['currency'],
+  material: ['material', 'material name', 'component', 'part', 'raw material'], hs: ['material code', 'material hs', 'material hs code', 'component code', 'part code'], value: ['cost', 'material cost', 'value', 'cost per unit'],
+  origin: ['made in', 'origin', 'country', 'country of origin'], supplier: ['supplier', 'supplier name', 'vendor'], role: ['counts as', 'type'], weight: ['weight', 'material weight'],
+};
+const clean = (h) => String(h ?? '').toLowerCase().replace(/[._:]/g, ' ').replace(/\s+/g, ' ').trim();
+const ORIGIN_WORDS = [[/^(uk|gb|united kingdom|britain)\b.*(proof|yes)/, 'GB-proof'], [/^(uk|gb|united kingdom|britain)\b/, 'GB'], [/^(in|india|bharat)\b.*(proof|yes)/, 'IN-proof'], [/^(in|india|bharat)\b/, 'IN'], [/^$|unknown|not known|\?/, 'unknown']];
+const originOf = (text) => { const o = clean(text); return (/\b(no|without) proof\b/.test(o) ? originOf(o.replace(/\b(no|without) proof\b.*/, '')) : (ORIGIN_WORDS.find(([re]) => re.test(o)) ?? [null, 'other'])[1]); };
+const roleOf = (text) => { const t = clean(text); if (!t) return 'material'; return Object.keys(ROLES).find((k) => k === t || clean(ROLES[k].label) === t) ?? null; };
+/** A price as digits, or null when it can't be trusted. 1,00,000.50 and Rs 250 are fine. */
+function price(v) { const s = String(v ?? '').replace(/^\s*(rs\.?|inr|gbp|usd|₹|£|\$)\s*/i, '').trim(); if (!s) return ''; return /^(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?$/.test(s) ? String(Number(Number(s.replace(/,/g, '')).toFixed(6))) : null; }
+
+/** One row per material. The product's own columns can be left blank after its first row. */
+function readMany(rows) {
+  let at = null, start = -1;
+  for (let i = 0; i < Math.min(rows.length, 30); i++) { const h = rows[i].map(clean), used = new Set(), a = {}; for (const [k, list] of Object.entries(NAMES)) for (const n of list) { const j = h.findIndex((x, y) => x === n && !used.has(y)); if (j >= 0) { a[k] = j; used.add(j); break; } } if (['product', 'productHs', 'material', 'value'].every((k) => a[k] !== undefined)) { at = a; start = i; break; } }
+  if (!at) return { products: [], bad: [], error: 'The first line must name the columns: Product, Product code, Factory price, FOB price, Material, Material code, Cost, Made in, Supplier.' };
+  const map = new Map(), bad = []; let last = '';
+  rows.slice(start + 1).forEach((r, i) => {
+    const row = start + i + 2; const get = (k) => (at[k] === undefined ? '' : String(r[at[k]] ?? '').trim()); if (!r.some((c) => String(c ?? '').trim())) return;
+    const name = get('product') || last; if (!name) { bad.push({ row, why: 'no product name' }); return; } last = name;
+    if (!map.has(name)) map.set(name, { name, hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} }); const p = map.get(name);
+    for (const k of ['exWorks', 'fob', 'netWeight', 'dutyRate']) { const v = price(get(k).replace(/%$/, '')); if (v === null) { bad.push({ row, why: `${{ exWorks: 'factory price', fob: 'FOB price', netWeight: 'net weight', dutyRate: 'duty' }[k]} not understood` }); continue; } if (v) { if (p[k] && p[k] !== v) bad.push({ row, why: `${name} has two different prices, weights or duties. The first is used` }); else p[k] = v; } }
+    const code = cleanHs(get('productHs')); if (code) { if (p.hs && p.hs !== code) bad.push({ row, why: `${name} has two product codes. The first is used` }); else p.hs = code; } if (/^[A-Z]{3}$/i.test(get('currency'))) p.currency = get('currency').toUpperCase();
+    if (!get('material') && !get('value')) return; const value = price(get('value')); const role = roleOf(get('role'));
+    // A material that is left out would make a product look better than it is, so an unreadable cost stays in and stops that product's check.
+    if (value === null || value === '') bad.push({ row, why: `the cost of ${get('material') || 'a material'} is missing or not understood` }); if (!role) bad.push({ row, why: `"${get('role')}" is not a known type, so it counts as part of the product` });
+    p.materials.push({ name: get('material'), hs: cleanHs(get('hs')), value: value ?? '', origin: originOf(get('origin')), role: role ?? 'material', supplier: get('supplier'), weight: price(get('weight')) ?? '' });
+  });
+  return { products: [...map.values()], bad, error: map.size ? '' : 'No products were found under the column names.' };
+}
+
+const supplierKey = (s) => clean(s).replace(/\b(pvt|private|ltd|limited|llp|co|company)\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Groups the proofs that would help by supplier. A product that needs two suppliers is fixed only when both answer. */
+function supplierPlan(products, results = products.map(check)) {
+  const map = new Map();
+  results.forEach((r, i) => { const group = r.help?.[0]; if (!group) return; const owners = new Set(group.map((m) => supplierKey(m.supplier) || `?${m.name}`));
+    for (const m of group) { const k = supplierKey(m.supplier) || `?${m.name}`; if (!map.has(k)) map.set(k, { supplier: m.supplier, items: new Map(), alone: new Set(), withOthers: new Set() }); const s = map.get(k); const mat = products[i].materials[m.index]; s.items.set(`${clean(mat.name)}|${cleanHs(mat.hs)}`, { name: mat.name || m.name, hs: cleanHs(mat.hs) }); (owners.size === 1 ? s.alone : s.withOthers).add(products[i].name || 'Product'); } });
+  return [...map.values()].map((s) => ({ supplier: s.supplier, items: [...s.items.values()], alone: [...s.alone], withOthers: [...s.withOthers] })).sort((a, b) => b.alone.length - a.alone.length || b.withOthers.length - a.withOthers.length || a.supplier.localeCompare(b.supplier));
+}
+const supplierLetter = (items) => `Hello,\n\nWe export goods to the UK under the India-UK trade deal and need proof of where these items were made:\n\n${items.map((m) => `- ${m.name}${m.hs ? `, code ${m.hs}` : ''}`).join('\n')}\n\nPlease send a signed statement on your letterhead with:\n\n- the item, its code and our invoice numbers\n- the address where it was made\n- whether it meets the India-UK origin rule for its code, and how\n- the date, and the name of the person signing\n\nIf any part of it was imported, please tell us which part and its value. We have to keep this record for five years.\n\nThank you.`;
+
+const quote = (c) => { const s = String(c ?? ''); const safe = /^[=+\-@\t]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; }; // a leading = would run as a formula in Excel
+function resultsCsv(products, results, words) { return [['Product', 'Product code', 'Result', 'Origin criterion', 'What is missing'], ...products.map((p, i) => { const r = results[i]; return [p.name, cleanHs(p.hs).slice(0, 6), words[r.verdict], r.criterion ?? '', r.problems?.join(' ') || (r.help?.[0] ? `Proof from ${r.help[0].map((m) => m.supplier || m.name).join(' and ')}` : r.verdict === 'unclear' ? r.questions.map((q) => q.text).filter(Boolean).join(' ') : '')]; })].map((r) => r.map(quote).join(',')).join('\r\n'); }
+
+const str = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '');
+/** Accepts only data shaped like ours, so that a damaged or foreign backup can't break the page. */
+function tidyProduct(p) {
+  if (!p || typeof p !== 'object' || !Array.isArray(p.materials)) return null; const answers = Object.fromEntries(Object.entries(p.answers ?? {}).filter(([, v]) => typeof v === 'boolean'));
+  return { name: str(p.name), hs: str(p.hs), currency: str(p.currency) || 'INR', exWorks: str(p.exWorks), fob: str(p.fob), netWeight: str(p.netWeight), dutyRate: str(p.dutyRate), variant: Number.isInteger(p.variant) ? p.variant : null, answers,
+    materials: p.materials.map((m) => ({ name: str(m?.name), hs: str(m?.hs), value: str(m?.value), origin: Object.hasOwn(ORIGINS, m?.origin) ? m.origin : 'unknown', role: Object.hasOwn(ROLES, m?.role) ? m.role : 'material', supplier: str(m?.supplier), weight: str(m?.weight) })) };
+}
+
+// Turns the files people already have into rows: Excel (.xlsx), CSV and text. Nothing is uploaded.
+
+const LIMIT = 30 * 1024 * 1024; // a sheet larger than this once unpacked is refused, so a bad file can't freeze the page
+const text = (b) => new TextDecoder().decode(b);
+const plain = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-f]+);/gi, (_, h) => char(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => char(+n)).replace(/&amp;/g, '&');
+const char = (n) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '');
+
+async function unpack(bytes) {
+  let size = 0; const parts = []; const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > LIMIT) { await reader.cancel(); throw new Error('This file is too large to read here. Export a shorter period.'); } parts.push(value); }
+  const out = new Uint8Array(size); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
+}
+
+/** The files inside a zip, found through the list at its end. */
+function zipList(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error('This Excel file is damaged or locked with a password. Save it again without one.');
+  const files = new Map(); let at = v.getUint32(end + 16, true);
+  for (let n = v.getUint16(end + 10, true); n > 0 && v.getUint32(at, true) === 0x02014b50; n--) {
+    const nameLength = v.getUint16(at + 28, true); const start = v.getUint32(at + 42, true);
+    files.set(text(bytes.subarray(at + 46, at + 46 + nameLength)), { method: v.getUint16(at + 10, true), size: v.getUint32(at + 20, true), start });
+    at += 46 + nameLength + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  return { files, async read(name) { const f = files.get(name); if (!f) return ''; const from = f.start + 30 + v.getUint16(f.start + 26, true) + v.getUint16(f.start + 28, true); const raw = bytes.subarray(from, from + f.size); return text(f.method === 0 ? raw : await unpack(raw)); } };
+}
+
+const column = (ref) => { let n = 0; for (const c of /^[A-Z]+/.exec(ref)?.[0] ?? '') n = n * 26 + c.charCodeAt(0) - 64; return n - 1; };
+const inner = (xml) => plain([...xml.matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g)].map((m) => m[1]).join(''));
+
+/** Every sheet that has rows, in the order of the workbook's file names. */
+async function readXlsx(bytes) {
+  const zip = zipList(bytes); const names = [...zip.files.keys()].filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  if (!names.length) throw new Error('No sheet was found in this file. Is it an Excel .xlsx file?');
+  const shared = [...(await zip.read('xl/sharedStrings.xml')).matchAll(/<(?:\w+:)?si>([\s\S]*?)<\/(?:\w+:)?si>/g)].map((m) => inner(m[1])); const sheets = [];
+  for (const name of names) {
+    const rows = [];
+    for (const r of (await zip.read(name)).matchAll(/<(?:\w+:)?row\b([^>]*[^/])?>([\s\S]*?)<\/(?:\w+:)?row>/g)) {
+      const place = Number(/\br="(\d+)"/.exec(r[1] ?? '')?.[1]) - 1; while (rows.length < place && rows.length < 50000) rows.push([]); // keeps the file's own row numbers
+      const row = []; let next = 0;
+      for (const c of r[2].matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
+        const ref = /\br="([A-Z]+)\d+"/.exec(c[1])?.[1]; const at = ref ? column(ref) : next; next = at + 1; if (at > 200) continue;
+        const type = /\bt="(\w+)"/.exec(c[1])?.[1]; const v = /<(?:\w+:)?v>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c[2] ?? '')?.[1];
+        row[at] = (type === 's' ? shared[Number(v)] ?? '' : type === 'inlineStr' ? inner(c[2] ?? '') : plain(v ?? '')).trim();
+      }
+      const full = Array.from(row, (x) => x ?? ''); while (full.length && !full.at(-1)) full.pop(); rows.push(full);
+    }
+    if (rows.some((x) => x.length)) sheets.push(rows);
+  }
+  return sheets;
+}
+
+function decode(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes); if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  if (bytes.length > 3 && bytes[1] === 0 && bytes[3] === 0) return new TextDecoder('utf-16le').decode(bytes);
+  return text(bytes);
+}
+
+function splitRows(text) {
+  const src = String(text ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const first = src.split('\n').find((l) => l.trim()) ?? '';
+  const sep = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const rows = []; let row = [], cell = '', quoted = false;
+  const endRow = () => { row.push(cell.trim()); cell = ''; if (row.some(Boolean)) rows.push(row); row = []; };
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) { if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+    else if (c === sep) { row.push(cell.trim()); cell = ''; }
+    else if (c === '\n') endRow();
+    else cell += c;
+  }
+  endRow();
+  return { rows, unclosed: quoted };
+}
+
+/** The rows of the first sheet, or of a CSV or text file. */
+async function readFile(bytes) {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) return (await readXlsx(bytes))[0] ?? [];
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error('This is an old .xls file or one with a password. Open it in Excel and save it as .xlsx.');
+  if (bytes[0] === 0x25 && bytes[1] === 0x50) throw new Error('A PDF can\'t be read here. Export the same list as Excel.');
+  const { rows, unclosed } = splitRows(decode(bytes)); if (unclosed) throw new Error('A quote mark is opened and never closed, so the rows can\'t be told apart.'); return rows;
+}
+
+
+
 
 
 
 const $ = (s, root = document) => root.querySelector(s);
-const KEY = 'origin-check-v1';
+const KEY = 'origin-check-v2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} };
 const line = () => ({ name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' });
-let state = load();
+let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = [];
 
+function tidyAll(s) { if (!s || s.v !== 2 || !Array.isArray(s.products) || !s.products.length) return null; const products = s.products.map(tidyProduct); return products.includes(null) ? null : { v: 2, products, example: s.example === true }; }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.materials)) return { ...structuredClone(BLANK), ...s }; } catch { /* a private window or old data: start from the example */ }
-  return { ...structuredClone(BLANK), ...structuredClone(EXAMPLE), example: true };
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const now = tidyAll(read(KEY)); if (now) return now;
+  const old = read('origin-check-v1'); const one = old && !old.example ? tidyProduct(old) : null; // the first version kept a single product
+  return one ? { v: 2, products: [one], example: false } : { v: 2, products: EXAMPLE.map(tidyProduct), example: true };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage is off; the page still works */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* storage is off; the page still works */ } }
+function go(i) { at = Math.max(0, Math.min(i, book.products.length - 1)); state = book.products[at]; drawAll(); }
 const money = (n) => `${state.currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 function drawProduct() {
@@ -816,9 +983,20 @@ function draw() {
   $('#live').textContent = title;
   const flagged = new Set((r.paths ?? []).filter((p) => r.verdict === 'no' && p.state === 'fail').flatMap((p) => p.tests).filter((t) => t.state === 'fail').flatMap((t) => t.materials));
   document.querySelectorAll('.mat').forEach((el) => el.classList.toggle('flag', flagged.has(Number(el.dataset.i))));
-  $('#example').hidden = !state.example;
+  results = book.products.map((p, i) => (i === at ? r : results[i] ?? check(p))); drawList();
   $('#file').innerHTML = proofFile(r);
   save();
+}
+
+function missing(r) {
+  if (r.problems?.length) return r.problems[0]; if (r.verdict === 'qualifies') return 'Nothing'; const g = r.help?.[0];
+  if (g) return `Proof from ${g.map((m) => m.supplier || m.name).join(' and ')}`; if (r.verdict === 'unclear') { const n = r.questions.length; return n === 1 ? r.questions[0].text : `${n} questions to answer`; } return 'No supplier proof would fix this. Open it to see why';
+}
+function drawList() {
+  $('#example').hidden = !book.example; $('#same-row').hidden = book.products.length < 2; $('#remove-product').hidden = book.products.length < 2;
+  $('#products').innerHTML = book.products.map((p, i) => { const h = HEAD[results[i].verdict]; return `<tr${i === at ? ' aria-current="true"' : ''}><td><button class="quiet" data-open="${i}">${esc(p.name || `Product ${i + 1}`)}</button></td><td><span class="tag ${h[0]}">${h[1]}</span></td><td>${esc(missing(results[i]))}</td></tr>`; }).join('');
+  plan = supplierPlan(book.products, results);
+  $('#plan').innerHTML = plan.length ? `<h2 style="margin-top:20px">Write to these suppliers first</h2>${plan.map((s, i) => `<div class="ask"><p><strong>${esc(s.supplier || `Supplier of ${s.items[0].name}`)}.</strong> ${s.alone.length ? `Their proof alone would fix ${s.alone.length === 1 ? esc(s.alone[0]) : `${s.alone.length} products`}.` : ''}${s.withOthers.length ? ` Together with other suppliers, it would fix ${s.withOthers.length === 1 ? esc(s.withOthers[0]) : `${s.withOthers.length} more`}.` : ''}</p><button data-plan="${i}">Write the request</button></div>`).join('')}` : '';
 }
 
 const CRITERIA = { WO: 'WO, wholly obtained', PE: 'PE, made only from qualifying materials', PSR: 'PSR, meets the product rule' };
@@ -845,21 +1023,16 @@ function factsText() {
     `Product rule: ${r.rule.code}, ${ruleInWords(r.rule)}`, '', 'Still to fill in: your name and contact details, IEC number, importer, invoice number and date, single or repeat shipments, signature.',
     'The official form comes from DGFT Trade Connect. Sign it only when you hold the proof.'].join('\n');
 }
-function letterText(ids) {
-  const mats = ids.map((i) => state.materials[i]);
-  return `Hello,\n\nWe export goods to the UK under the India-UK trade deal and need proof of where these items were made:\n\n${mats.map((m) => `- ${m.name}${m.hs ? `, code ${m.hs}` : ''}`).join('\n')}\n\nPlease send a signed statement on your letterhead with:\n\n- the item, its code and our invoice numbers\n- the address where it was made\n- whether it meets the India-UK origin rule for its code, and how\n- the date, and the name of the person signing\n\nIf any part of it was imported, please tell us which part and its value. We have to keep this record for five years.\n\nThank you.`;
-}
+const letterText = (ids) => supplierLetter(ids.map((i) => state.materials[i]));
 function openText(title, text) {
   $('#dlg h2').textContent = title; $('#dlg textarea').value = text; $('#dlg').showModal();
 }
 
 /** Reads rows pasted from a spreadsheet: material, code, cost, origin, supplier. */
 function readRows(text) {
-  const words = [[/^(uk|gb|united kingdom|britain).*(proof|yes)/, 'GB-proof'], [/^(uk|gb|united kingdom|britain)/, 'GB'], [/^(in|india|bharat)\b.*(proof|yes)/, 'IN-proof'], [/^(in|india|bharat)\b/, 'IN'], [/^$|unknown|\?/, 'unknown']];
   return text.split(/\r?\n/).filter((l) => l.trim()).map((l) => {
     const c = (l.includes('\t') ? l.split('\t') : l.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)).map((x) => x.trim().replace(/^"|"$/g, ''));
-    const o = (c[3] ?? '').toLowerCase();
-    return { ...line(), name: c[0], hs: cleanHs(c[1]), value: (c[2] ?? '').replace(/[^\d.]/g, ''), origin: (words.find(([re]) => re.test(o)) ?? [null, 'other'])[1], supplier: c[4] ?? '' };
+    return { ...line(), name: c[0], hs: cleanHs(c[1]), value: (c[2] ?? '').replace(/[^\d.]/g, ''), origin: originOf(c[3]), supplier: c[4] ?? '' };
   }).filter((m, i) => !(i === 0 && !m.hs && !m.value));
 }
 
@@ -869,7 +1042,7 @@ document.addEventListener('input', (e) => {
   else if (t.id === 'variant') state.variant = t.value === '' ? null : Number(t.value);
   else if (t.dataset.k) state.materials[t.closest('.mat').dataset.i][t.dataset.k] = t.value;
   else return;
-  state.example = false;
+  book.example = false;
   draw();
 });
 document.addEventListener('click', (e) => {
@@ -881,12 +1054,34 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'add') { state.materials.push(line()); drawMaterials(); draw(); $('.mat:last-of-type input').focus(); }
   else if (b.id === 'paste') { $('#dlg-paste').showModal(); }
   else if (b.id === 'paste-ok') { state.materials.push(...readRows($('#dlg-paste textarea').value)); $('#dlg-paste textarea').value = ''; $('#dlg-paste').close(); drawMaterials(); draw(); }
-  else if (b.id === 'new') { state = structuredClone(BLANK); state.materials = [line()]; drawAll(); $('#p-name').focus(); }
+  else if (b.dataset.open) { go(Number(b.dataset.open)); $('#h-r').scrollIntoView?.({ block: 'nearest' }); }
+  else if (b.dataset.plan) openText('Request to the supplier', supplierLetter(plan[b.dataset.plan].items));
+  else if (b.id === 'new') { book = { v: 2, products: [blank()], example: false }; results = []; go(0); $('#p-name').focus(); }
+  else if (b.id === 'add-product') { if (book.example) { book = { v: 2, products: [], example: false }; results = []; } book.products.push(blank()); go(book.products.length - 1); $('#p-name').focus(); }
+  else if (b.id === 'remove-product') { book.products.splice(at, 1); results.splice(at, 1); go(at); }
+  else if (b.id === 'same') { for (const p of book.products) for (const k of ['realWork', 'directRoute']) if (typeof state.answers[k] === 'boolean') p.answers[k] = state.answers[k]; results = []; draw(); }
+  else if (b.id === 'pick') $('#f-many').click(); else if (b.id === 'restore') $('#f-backup').click();
+  else if (b.id === 'results') download('origin-check-results.csv', `\uFEFF${resultsCsv(book.products, results, Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, v[1]])))}`, 'text/csv');
+  else if (b.id === 'backup') download('origin-check-backup.json', JSON.stringify(book), 'application/json');
   else if (b.id === 'print') window.print();
   else if (b.id === 'copy') openText('Facts for the form', factsText());
   else if (b.id === 'dlg-copy') { const t = $('#dlg textarea'); t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Press Ctrl+C to copy'; }); setTimeout(() => { b.textContent = 'Copy'; }, 2000); }
   else if (b.dataset.close !== undefined) b.closest('dialog').close();
 });
+const blank = () => ({ ...structuredClone(BLANK), materials: [line()] });
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const banner = (text, tone) => `<p class="banner ${tone}" style="margin:12px 0 0">${esc(text)}</p>`;
+$('#f-many').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    if (f.size > 20 * 1024 * 1024) throw new Error('This file is over 20 MB.'); const r = readMany(await readFile(new Uint8Array(await f.arrayBuffer()))); if (r.error) throw new Error(r.error); if (r.products.length > 500) throw new Error('That is more than 500 products. Split the file.');
+    if (book.example) book = { v: 2, products: [], example: false }; let changed = 0; let first = null;
+    for (const p of r.products) { const i = book.products.findIndex((x) => x.name === p.name); if (i >= 0) { changed++; const was = book.products[i]; const same = cleanHs(was.hs).slice(0, 6) === p.hs.slice(0, 6); book.products[i] = { ...p, answers: same ? was.answers : { ...(typeof was.answers.realWork === 'boolean' ? { realWork: was.answers.realWork } : {}), ...(typeof was.answers.directRoute === 'boolean' ? { directRoute: was.answers.directRoute } : {}) }, variant: same ? was.variant : null }; first ??= i; } else { book.products.push(p); first ??= book.products.length - 1; } }
+    results = []; go(first); $('#r-many').innerHTML = banner(`${r.products.length - changed} added, ${changed} updated.${r.bad.length ? ` ${r.bad.length} to look at: ${r.bad.slice(0, 5).map((x) => `row ${x.row}, ${x.why}`).join('; ')}.` : ''}`, r.bad.length ? 'unknown' : 'pass');
+  } catch (x) { $('#r-many').innerHTML = banner(x.message, 'fail'); }
+  e.target.value = '';
+});
+$('#f-backup').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; let s = null; try { s = tidyAll(JSON.parse(await f.text())); } catch { /* not JSON */ } if (s) { book = s; results = []; go(0); } $('#r-backup').textContent = s ? 'Backup opened.' : 'This is not an Origin check backup.'; e.target.value = ''; });
 function drawAll() { drawProduct(); drawMaterials(); draw(); }
 drawAll();
 
