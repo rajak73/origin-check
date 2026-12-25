@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { check, toleranceFor, valueContent } from '../src/check.js';
+import { check, toleranceFor, valueContent, QUESTIONS } from '../src/check.js';
 import { RULES, findRules, parseTerm } from '../src/rules-uk-india.js';
 
 const yes = { realWork: true, directRoute: true };
@@ -153,7 +153,7 @@ test('farm goods ask whether they are wholly local', () => {
 
 test('production steps are asked for, and an unmet rule elsewhere does not block them', () => {
   const steel = make('721049', 100, [mat('720839', 60)]);
-  assert.equal(check(steel).questions[0].key, 'MELT');
+  assert.deepEqual(check(steel).questions[0], { key: 'MELT', text: QUESTIONS.MELT });
   assert.equal(check({ ...steel, answers: { ...yes, MELT: false } }).verdict, 'no');
   const claimed = check({ ...steel, answers: { ...yes, MELT: true } });
   assert.equal(claimed.verdict, 'qualifies');

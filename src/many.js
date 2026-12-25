@@ -4,6 +4,7 @@ import { check, ORIGINS, ROLES, cleanHs } from './check.js';
 const NAMES = {
   product: ['product', 'product name', 'finished product', 'finished good', 'style', 'item', 'sku'], productHs: ['product code', 'product hs', 'product hs code', 'hs code', 'finished hs'],
   exWorks: ['factory price', 'ex works', 'ex works price', 'exw', 'exw price'], fob: ['fob', 'fob price', 'price'], dutyRate: ['duty', 'uk duty', 'duty %', 'duty rate'], netWeight: ['net weight', 'net weight kg'], currency: ['currency'],
+  units: ['units a year', 'units per year', 'units shipped a year', 'annual units', 'quantity a year'],
   material: ['material', 'material name', 'component', 'part', 'raw material'], hs: ['material code', 'material hs', 'material hs code', 'component code', 'part code'], value: ['cost', 'material cost', 'value', 'cost per unit'],
   origin: ['made in', 'origin', 'country', 'country of origin'], supplier: ['supplier', 'supplier name', 'vendor'], role: ['counts as', 'type'], weight: ['weight', 'material weight'],
 };
@@ -14,6 +15,7 @@ const roleOf = (text) => { const t = clean(text); if (!t) return 'material'; ret
 /** A price as digits, or null when it can't be trusted. 1,00,000.50 and Rs 250 are fine. */
 export function price(v) { const s = String(v ?? '').replace(/^\s*(rs\.?|inr|gbp|usd|₹|£|\$)\s*/i, '').trim(); if (!s) return ''; return /^(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?$/.test(s) ? String(Number(Number(s.replace(/,/g, '')).toFixed(6))) : null; }
 
+const LABELS = { exWorks: 'factory price', fob: 'FOB price', netWeight: 'net weight', dutyRate: 'duty', units: 'units a year' };
 /** One row per material. The product's own columns can be left blank after its first row. */
 export function readMany(rows) {
   let at = null, start = -1;
@@ -23,8 +25,8 @@ export function readMany(rows) {
   rows.slice(start + 1).forEach((r, i) => {
     const row = start + i + 2; const get = (k) => (at[k] === undefined ? '' : String(r[at[k]] ?? '').trim()); if (!r.some((c) => String(c ?? '').trim())) return;
     const name = get('product') || last; if (!name) { bad.push({ row, why: 'no product name' }); return; } last = name;
-    if (!map.has(name)) map.set(name, { name, hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} }); const p = map.get(name);
-    for (const k of ['exWorks', 'fob', 'netWeight', 'dutyRate']) { const v = price(get(k).replace(/%$/, '')); if (v === null) { bad.push({ row, why: `${{ exWorks: 'factory price', fob: 'FOB price', netWeight: 'net weight', dutyRate: 'duty' }[k]} not understood` }); continue; } if (v) { if (p[k] && p[k] !== v) bad.push({ row, why: `${name} has two different prices, weights or duties. The first is used` }); else p[k] = v; } }
+    if (!map.has(name)) map.set(name, { name, hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', units: '', variant: null, materials: [], answers: {} }); const p = map.get(name);
+    for (const k of Object.keys(LABELS)) { const v = price(get(k).replace(/%$/, '')); if (v === null) { bad.push({ row, why: `${LABELS[k]} not understood` }); continue; } if (v) { if (p[k] && p[k] !== v) bad.push({ row, why: `${name} has two different figures for ${LABELS[k]}. The first is used` }); else p[k] = v; } }
     const code = cleanHs(get('productHs')); if (code) { if (p.hs && p.hs !== code) bad.push({ row, why: `${name} has two product codes. The first is used` }); else p.hs = code; } if (/^[A-Z]{3}$/i.test(get('currency'))) p.currency = get('currency').toUpperCase();
     if (!get('material') && !get('value')) return; const value = price(get('value')); const role = roleOf(get('role'));
     // A material that is left out would make a product look better than it is, so an unreadable cost stays in and stops that product's check.
@@ -51,6 +53,13 @@ const str = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) :
 /** Accepts only data shaped like ours, so that a damaged or foreign backup can't break the page. */
 export function tidyProduct(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.materials)) return null; const answers = Object.fromEntries(Object.entries(p.answers ?? {}).filter(([, v]) => typeof v === 'boolean'));
-  return { name: str(p.name), hs: str(p.hs), currency: str(p.currency) || 'INR', exWorks: str(p.exWorks), fob: str(p.fob), netWeight: str(p.netWeight), dutyRate: str(p.dutyRate), variant: Number.isInteger(p.variant) ? p.variant : null, answers,
+  return { name: str(p.name), hs: str(p.hs), currency: str(p.currency) || 'INR', exWorks: str(p.exWorks), fob: str(p.fob), netWeight: str(p.netWeight), dutyRate: str(p.dutyRate), units: str(p.units), variant: Number.isInteger(p.variant) ? p.variant : null, answers,
     materials: p.materials.map((m) => ({ name: str(m?.name), hs: str(m?.hs), value: str(m?.value), origin: Object.hasOwn(ORIGINS, m?.origin) ? m.origin : 'unknown', role: Object.hasOwn(ROLES, m?.role) ? m.role : 'material', supplier: str(m?.supplier), weight: str(m?.weight) })) };
+}
+
+/** UK duty on one unit, and on a year of shipments when the units are known. Null without a duty rate and a price. */
+export function dutyAtStake(p) {
+  const rate = Number(p.dutyRate), base = Number(p.fob) || Number(p.exWorks), units = Number(p.units);
+  if (!(rate > 0 && base > 0)) return null;
+  return { unit: (base * rate) / 100, year: units > 0 ? (base * rate * units) / 100 : null };
 }
