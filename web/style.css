@@ -17,6 +17,8 @@ input,select,textarea{width:100%;min-height:42px;padding:8px 10px;border:1px sol
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 input.num{font-variant-numeric:tabular-nums}
 .rule{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--desk);font-size:.93rem}
+.rule p{margin:0 0 6px}
+#at-stake{margin:12px 0 0}#at-stake:empty{display:none}
 .mat{border:1px solid var(--line);border-radius:5px;padding:12px;margin-bottom:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)}
 .mat .wide{grid-column:span 2}
 .mat .end{display:flex;align-items:end}

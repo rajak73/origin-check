@@ -9,6 +9,17 @@ const PROCESS_WORDS = {
   BLEND: 'the tea is blended in India or the UK',
   MIX: 'the product is made by controlled mixing or blending to a set recipe in India or the UK',
 };
+/** The yes-or-no questions a check can ask, by the answer they fill in. */
+export const QUESTIONS = {
+  realWork: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+  directRoute: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+  whollyObtained: 'Is the product grown, raised or made in India or the UK from start to finish?',
+  MELT: 'Is the steel melted and poured in India or the UK?',
+  ELECTRO: 'Does the metal go through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap?',
+  REACTION: 'Does a chemical reaction in India or the UK make a new substance?',
+  BLEND: 'Is the tea blended in India or the UK?',
+  MIX: 'Is the product made by controlled mixing or blending to a set recipe in India or the UK?',
+};
 // How a part of the product counts. (Articles 3.11, 3.12 and 3.13)
 export const ROLES = {
   material: { label: 'Part of the product', shift: true, value: true },
@@ -166,15 +177,15 @@ function testWhollyObtained(product, materials) {
     const tol = applyTolerance(product, foreign);
     if (!tol.ok) return { ...out, state: 'fail', found: `${foreign.map((m) => m.name).join(', ')} ${foreign.length === 1 ? 'has' : 'have'} no proof of Indian or UK origin. ${tol.text}` };
   }
-  return testAnswer('whollyObtained', product, { ...out, yes: 'You said it is.', no: 'You said it is not.', ask: 'Is the product grown, raised or made in India or the UK from start to finish?' });
+  return testAnswer('whollyObtained', product, { ...out, yes: 'You said it is.', no: 'You said it is not.' });
 }
 
 function testAnswer(key, product, t) {
   const a = product.answers[key];
-  const { yes, no, ask, ...out } = t;
+  const { yes, no, ...out } = t;
   if (a === true) return { ...out, state: 'pass', found: yes };
   if (a === false) return { ...out, state: 'fail', found: no };
-  return { ...out, state: 'unknown', found: 'Not answered yet.', ask, question: key };
+  return { ...out, state: 'unknown', found: 'Not answered yet.', ask: QUESTIONS[key], question: key };
 }
 
 function testTerm(term, product, materials) {
@@ -185,7 +196,7 @@ function testTerm(term, product, materials) {
     case 'WO': return testWhollyObtained(product, materials);
     default: return testAnswer(term.process, product, {
       title: 'Production step', need: `The rule asks that ${PROCESS_WORDS[term.process]}.`, materials: [],
-      yes: 'You said this happens.', no: 'You said this does not happen.', ask: `Is it true that ${PROCESS_WORDS[term.process]}?`,
+      yes: 'You said this happens.', no: 'You said this does not happen.',
     });
   }
 }
@@ -238,11 +249,11 @@ export function check(input) {
   const general = [
     testAnswer('realWork', product, {
       title: 'Real production', need: 'Packing, labelling, sorting, cleaning or simple assembly alone is not enough.', materials: [],
-      yes: 'You said more than that is done here.', no: 'You said only simple work is done here.', ask: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+      yes: 'You said more than that is done here.', no: 'You said only simple work is done here.',
     }),
     testAnswer('directRoute', product, {
       title: 'Route', need: 'The goods must travel straight to the UK, or stay under customs control anywhere they stop.', materials: [],
-      yes: 'You said they do.', no: 'You said they do not.', ask: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+      yes: 'You said they do.', no: 'You said they do not.',
     }),
   ];
   const state = all([main.state, ...general.map((t) => t.state)]);

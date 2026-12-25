@@ -5,6 +5,7 @@
   "exWorks": 620,
   "fob": 655,
   "dutyRate": 12,
+  "units": 12000,
   "materials": [
     { "name": "Cotton fabric", "hs": "520832", "value": 330, "origin": "other", "supplier": "Mill in China" },
     { "name": "Embroidered panel", "hs": "581092", "value": 62, "origin": "IN", "supplier": "Lucknow Chikan Works" },
