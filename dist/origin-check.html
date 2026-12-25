@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Origin check: India to UK</title>
 <style>:root{--ink:#17233a;--soft:#55617a;--line:#d5dae4;--paper:#fff;--desk:#eef1f6;--accent:#1f4fa3;--good:#0b6b46;--good-bg:#e3f3eb;--bad:#a8321f;--bad-bg:#fbe9e5;--ask:#7a5200;--ask-bg:#fdf1d6;--field:#fff}
 @media (prefers-color-scheme:dark){:root{--ink:#e8ecf5;--soft:#a3adc2;--line:#38435a;--paper:#1b2436;--desk:#111827;--accent:#8db4ff;--good:#7fdcb2;--good-bg:#16382c;--bad:#ffab9b;--bad-bg:#42211c;--ask:#f5cd7a;--ask-bg:#3b2f14;--field:#141c2c}}
@@ -23,6 +24,8 @@ input,select,textarea{width:100%;min-height:42px;padding:8px 10px;border:1px sol
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 input.num{font-variant-numeric:tabular-nums}
 .rule{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--desk);font-size:.93rem}
+.rule p{margin:0 0 6px}
+#at-stake{margin:12px 0 0}#at-stake:empty{display:none}
 .mat{border:1px solid var(--line);border-radius:5px;padding:12px;margin-bottom:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr)}
 .mat .wide{grid-column:span 2}
 .mat .end{display:flex;align-items:end}
@@ -92,9 +95,10 @@ summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
 <section class="list" aria-labelledby="h-l"><h2 id="h-l">Your products</h2>
   <p id="example" class="note" style="margin:0 0 12px">These are examples with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
   <div class="scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">Result</th><th scope="col">What is missing</th></tr></thead><tbody id="products"></tbody></table></div>
+  <p class="saving" id="at-stake"></p>
   <div class="row" style="margin-top:14px"><button id="add-product">Add a product</button><button class="main" id="pick">Add many from a file</button><button id="results">Save the results for Excel</button></div>
   <input type="file" id="f-many" accept=".xlsx,.csv,.tsv,.txt" hidden><div id="r-many" role="status"></div>
-  <details><summary>How the file should look</summary><p class="note">Excel or CSV, one row per material, with these column names: Product, Product code, Factory price, FOB price, Duty, Material, Material code, Cost, Made in, Supplier. Costs are for one unit. Leave the product columns blank on its second row and after. Write "India proof" where you hold the supplier's proof.</p></details>
+  <details><summary>How the file should look</summary><p class="note">Excel or CSV, one row per material, with these column names: Product, Product code, Factory price, FOB price, Duty, Units a year, Material, Material code, Cost, Made in, Supplier. Costs are for one unit. Leave the product columns blank on its second row and after. Write "India proof" where you hold the supplier's proof.</p></details>
   <div id="plan"></div>
 </section>
 <main>
@@ -104,12 +108,13 @@ summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
       <div class="row" style="margin-bottom:12px"><button class="quiet" id="remove-product">Remove this product</button></div>
       <div class="fields">
         <label>Name<input id="p-name"></label>
-        <label>Product code (HS, 6 digits)<input id="p-hs" inputmode="numeric"></label>
+        <label>Product code, 6 to 8 digits (HS or the ITC-HS on your shipping bill)<input id="p-hs" inputmode="numeric"></label>
         <label>Currency<input id="p-currency" maxlength="3"></label>
         <label>Factory price of one unit<input id="p-exWorks" class="num" inputmode="decimal"></label>
         <label>FOB price of one unit<input id="p-fob" class="num" inputmode="decimal"></label>
         <label>Normal UK duty, % (if known)<input id="p-dutyRate" class="num" inputmode="decimal"></label>
         <label>Net weight, kg (food only)<input id="p-netWeight" class="num" inputmode="decimal"></label>
+        <label>Units shipped a year (if known)<input id="p-units" class="num" inputmode="numeric"></label>
       </div>
       <div class="rule" id="rule" hidden></div>
     </section>
@@ -118,7 +123,7 @@ summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
       <div id="mats"></div>
       <div class="row"><button id="add">Add a material</button><button id="paste">Paste from a spreadsheet</button></div>
     </section>
-    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div><div class="row" id="same-row" style="margin-top:12px"><button id="same">Use the first two answers for every product</button></div></section>
+    <section aria-labelledby="h-q"><h2 id="h-q">Questions</h2><div id="asks"></div><div class="row" id="same-row" style="margin-top:12px"><button id="same">Use the first two answers for every product</button></div></section>
     <section aria-labelledby="h-b"><h2 id="h-b">Backup</h2><p class="note" style="margin:0 0 12px">Your products are saved only in this browser on this device. Clearing the browser erases them, so keep a backup.</p><div class="row"><button id="backup">Save a backup</button><button id="restore">Open a backup</button></div><input type="file" id="f-backup" accept=".json" hidden><p class="note" id="r-backup" role="status"></p></section>
   </div>
   <section class="result" aria-labelledby="h-r"><h2 id="h-r">Result</h2><div id="live" class="sr" aria-live="polite"></div><div id="out"></div></section>
@@ -128,7 +133,7 @@ summary{cursor:pointer;min-height:42px;padding:9px 0;color:var(--accent)}
 <dialog id="dlg-paste" aria-labelledby="dp-h"><h2 id="dp-h">Paste from a spreadsheet</h2><p>One material per line, in this order: name, code, cost, made in, supplier. Write "India proof" where you hold the supplier's proof.</p><textarea aria-label="Rows" placeholder="Cotton fabric, 520832, 330, China, Mill name"></textarea><div class="row" style="margin-top:12px"><button class="main" id="paste-ok">Add these</button><button data-close>Cancel</button></div></dialog>
 <script>(() => {
 'use strict';
-const EXAMPLE = [{"name":"Embroidered cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"dutyRate":12,"materials":[{"name":"Cotton fabric","hs":"520832","value":330,"origin":"other","supplier":"Mill in China"},{"name":"Embroidered panel","hs":"581092","value":62,"origin":"IN","supplier":"Lucknow Chikan Works"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping","supplier":""}],"answers":{"realWork":true,"directRoute":true}},{"name":"Men's cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"materials":[{"name":"Cotton fabric","hs":"520832","value":260,"origin":"other","supplier":"Mill in China"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Sewing thread","hs":"540110","value":9,"origin":"IN","supplier":"Local dealer"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Polybag","hs":"392321","value":4,"origin":"IN-proof","role":"retail"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping"}],"answers":{"realWork":true,"directRoute":true}},{"name":"Brass tap","hs":"848180","currency":"INR","exWorks":1000,"fob":1040,"materials":[{"name":"Brass rod","hs":"740721","value":390,"origin":"IN","supplier":"Jamnagar Brass"},{"name":"Tap body casting","hs":"848190","value":240,"origin":"other","supplier":"Importer in Delhi"},{"name":"Rubber washers","hs":"401693","value":10,"origin":"other"}],"answers":{"realWork":true,"directRoute":true}}];
+const EXAMPLE = [{"name":"Embroidered cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"dutyRate":12,"units":12000,"materials":[{"name":"Cotton fabric","hs":"520832","value":330,"origin":"other","supplier":"Mill in China"},{"name":"Embroidered panel","hs":"581092","value":62,"origin":"IN","supplier":"Lucknow Chikan Works"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping","supplier":""}],"answers":{"realWork":true,"directRoute":true}},{"name":"Men's cotton shirt","hs":"620520","currency":"INR","exWorks":620,"fob":655,"materials":[{"name":"Cotton fabric","hs":"520832","value":260,"origin":"other","supplier":"Mill in China"},{"name":"Buttons","hs":"960621","value":12,"origin":"IN","supplier":"Aligarh Buttons"},{"name":"Sewing thread","hs":"540110","value":9,"origin":"IN","supplier":"Local dealer"},{"name":"Woven label","hs":"580710","value":3,"origin":"IN-proof","supplier":"Tiruppur Labels"},{"name":"Polybag","hs":"392321","value":4,"origin":"IN-proof","role":"retail"},{"name":"Shipping carton share","hs":"481910","value":6,"origin":"other","role":"shipping"}],"answers":{"realWork":true,"directRoute":true}},{"name":"Brass tap","hs":"848180","currency":"INR","exWorks":1000,"fob":1040,"materials":[{"name":"Brass rod","hs":"740721","value":390,"origin":"IN","supplier":"Jamnagar Brass"},{"name":"Tap body casting","hs":"848190","value":240,"origin":"other","supplier":"Importer in Delhi"},{"name":"Rubber washers","hs":"401693","value":10,"origin":"other"}],"answers":{"realWork":true,"directRoute":true}}];
 // India-UK CETA, Annex 3A (product specific rules of origin), HS 2022.
 // Source: https://assets.publishing.service.gov.uk/media/687e5e378adf4250705c96db/uk_india_ceta_annex3a_product_specific_rules_of_origin.pdf
 // Read on 24 Dec 2026 through a page reader, twice, and compared. Check a row against the PDF before relying on it.
@@ -472,6 +477,17 @@ const PROCESS_WORDS = {
   BLEND: 'the tea is blended in India or the UK',
   MIX: 'the product is made by controlled mixing or blending to a set recipe in India or the UK',
 };
+/** The yes-or-no questions a check can ask, by the answer they fill in. */
+const QUESTIONS = {
+  realWork: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+  directRoute: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+  whollyObtained: 'Is the product grown, raised or made in India or the UK from start to finish?',
+  MELT: 'Is the steel melted and poured in India or the UK?',
+  ELECTRO: 'Does the metal go through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap?',
+  REACTION: 'Does a chemical reaction in India or the UK make a new substance?',
+  BLEND: 'Is the tea blended in India or the UK?',
+  MIX: 'Is the product made by controlled mixing or blending to a set recipe in India or the UK?',
+};
 // How a part of the product counts. (Articles 3.11, 3.12 and 3.13)
 const ROLES = {
   material: { label: 'Part of the product', shift: true, value: true },
@@ -629,15 +645,15 @@ function testWhollyObtained(product, materials) {
     const tol = applyTolerance(product, foreign);
     if (!tol.ok) return { ...out, state: 'fail', found: `${foreign.map((m) => m.name).join(', ')} ${foreign.length === 1 ? 'has' : 'have'} no proof of Indian or UK origin. ${tol.text}` };
   }
-  return testAnswer('whollyObtained', product, { ...out, yes: 'You said it is.', no: 'You said it is not.', ask: 'Is the product grown, raised or made in India or the UK from start to finish?' });
+  return testAnswer('whollyObtained', product, { ...out, yes: 'You said it is.', no: 'You said it is not.' });
 }
 
 function testAnswer(key, product, t) {
   const a = product.answers[key];
-  const { yes, no, ask, ...out } = t;
+  const { yes, no, ...out } = t;
   if (a === true) return { ...out, state: 'pass', found: yes };
   if (a === false) return { ...out, state: 'fail', found: no };
-  return { ...out, state: 'unknown', found: 'Not answered yet.', ask, question: key };
+  return { ...out, state: 'unknown', found: 'Not answered yet.', ask: QUESTIONS[key], question: key };
 }
 
 function testTerm(term, product, materials) {
@@ -648,7 +664,7 @@ function testTerm(term, product, materials) {
     case 'WO': return testWhollyObtained(product, materials);
     default: return testAnswer(term.process, product, {
       title: 'Production step', need: `The rule asks that ${PROCESS_WORDS[term.process]}.`, materials: [],
-      yes: 'You said this happens.', no: 'You said this does not happen.', ask: `Is it true that ${PROCESS_WORDS[term.process]}?`,
+      yes: 'You said this happens.', no: 'You said this does not happen.',
     });
   }
 }
@@ -701,11 +717,11 @@ function check(input) {
   const general = [
     testAnswer('realWork', product, {
       title: 'Real production', need: 'Packing, labelling, sorting, cleaning or simple assembly alone is not enough.', materials: [],
-      yes: 'You said more than that is done here.', no: 'You said only simple work is done here.', ask: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
+      yes: 'You said more than that is done here.', no: 'You said only simple work is done here.',
     }),
     testAnswer('directRoute', product, {
       title: 'Route', need: 'The goods must travel straight to the UK, or stay under customs control anywhere they stop.', materials: [],
-      yes: 'You said they do.', no: 'You said they do not.', ask: 'Will the goods go straight to the UK, or stay under customs control on the way?',
+      yes: 'You said they do.', no: 'You said they do not.',
     }),
   ];
   const state = all([main.state, ...general.map((t) => t.state)]);
@@ -743,6 +759,7 @@ function ruleInWords(rule) {
 const NAMES = {
   product: ['product', 'product name', 'finished product', 'finished good', 'style', 'item', 'sku'], productHs: ['product code', 'product hs', 'product hs code', 'hs code', 'finished hs'],
   exWorks: ['factory price', 'ex works', 'ex works price', 'exw', 'exw price'], fob: ['fob', 'fob price', 'price'], dutyRate: ['duty', 'uk duty', 'duty %', 'duty rate'], netWeight: ['net weight', 'net weight kg'], currency: ['currency'],
+  units: ['units a year', 'units per year', 'units shipped a year', 'annual units', 'quantity a year'],
   material: ['material', 'material name', 'component', 'part', 'raw material'], hs: ['material code', 'material hs', 'material hs code', 'component code', 'part code'], value: ['cost', 'material cost', 'value', 'cost per unit'],
   origin: ['made in', 'origin', 'country', 'country of origin'], supplier: ['supplier', 'supplier name', 'vendor'], role: ['counts as', 'type'], weight: ['weight', 'material weight'],
 };
@@ -753,6 +770,7 @@ const roleOf = (text) => { const t = clean(text); if (!t) return 'material'; ret
 /** A price as digits, or null when it can't be trusted. 1,00,000.50 and Rs 250 are fine. */
 function price(v) { const s = String(v ?? '').replace(/^\s*(rs\.?|inr|gbp|usd|₹|£|\$)\s*/i, '').trim(); if (!s) return ''; return /^(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?$/.test(s) ? String(Number(Number(s.replace(/,/g, '')).toFixed(6))) : null; }
 
+const LABELS = { exWorks: 'factory price', fob: 'FOB price', netWeight: 'net weight', dutyRate: 'duty', units: 'units a year' };
 /** One row per material. The product's own columns can be left blank after its first row. */
 function readMany(rows) {
   let at = null, start = -1;
@@ -762,8 +780,8 @@ function readMany(rows) {
   rows.slice(start + 1).forEach((r, i) => {
     const row = start + i + 2; const get = (k) => (at[k] === undefined ? '' : String(r[at[k]] ?? '').trim()); if (!r.some((c) => String(c ?? '').trim())) return;
     const name = get('product') || last; if (!name) { bad.push({ row, why: 'no product name' }); return; } last = name;
-    if (!map.has(name)) map.set(name, { name, hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} }); const p = map.get(name);
-    for (const k of ['exWorks', 'fob', 'netWeight', 'dutyRate']) { const v = price(get(k).replace(/%$/, '')); if (v === null) { bad.push({ row, why: `${{ exWorks: 'factory price', fob: 'FOB price', netWeight: 'net weight', dutyRate: 'duty' }[k]} not understood` }); continue; } if (v) { if (p[k] && p[k] !== v) bad.push({ row, why: `${name} has two different prices, weights or duties. The first is used` }); else p[k] = v; } }
+    if (!map.has(name)) map.set(name, { name, hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', units: '', variant: null, materials: [], answers: {} }); const p = map.get(name);
+    for (const k of Object.keys(LABELS)) { const v = price(get(k).replace(/%$/, '')); if (v === null) { bad.push({ row, why: `${LABELS[k]} not understood` }); continue; } if (v) { if (p[k] && p[k] !== v) bad.push({ row, why: `${name} has two different figures for ${LABELS[k]}. The first is used` }); else p[k] = v; } }
     const code = cleanHs(get('productHs')); if (code) { if (p.hs && p.hs !== code) bad.push({ row, why: `${name} has two product codes. The first is used` }); else p.hs = code; } if (/^[A-Z]{3}$/i.test(get('currency'))) p.currency = get('currency').toUpperCase();
     if (!get('material') && !get('value')) return; const value = price(get('value')); const role = roleOf(get('role'));
     // A material that is left out would make a product look better than it is, so an unreadable cost stays in and stops that product's check.
@@ -790,8 +808,15 @@ const str = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) :
 /** Accepts only data shaped like ours, so that a damaged or foreign backup can't break the page. */
 function tidyProduct(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.materials)) return null; const answers = Object.fromEntries(Object.entries(p.answers ?? {}).filter(([, v]) => typeof v === 'boolean'));
-  return { name: str(p.name), hs: str(p.hs), currency: str(p.currency) || 'INR', exWorks: str(p.exWorks), fob: str(p.fob), netWeight: str(p.netWeight), dutyRate: str(p.dutyRate), variant: Number.isInteger(p.variant) ? p.variant : null, answers,
+  return { name: str(p.name), hs: str(p.hs), currency: str(p.currency) || 'INR', exWorks: str(p.exWorks), fob: str(p.fob), netWeight: str(p.netWeight), dutyRate: str(p.dutyRate), units: str(p.units), variant: Number.isInteger(p.variant) ? p.variant : null, answers,
     materials: p.materials.map((m) => ({ name: str(m?.name), hs: str(m?.hs), value: str(m?.value), origin: Object.hasOwn(ORIGINS, m?.origin) ? m.origin : 'unknown', role: Object.hasOwn(ROLES, m?.role) ? m.role : 'material', supplier: str(m?.supplier), weight: str(m?.weight) })) };
+}
+
+/** UK duty on one unit, and on a year of shipments when the units are known. Null without a duty rate and a price. */
+function dutyAtStake(p) {
+  const rate = Number(p.dutyRate), base = Number(p.fob) || Number(p.exWorks), units = Number(p.units);
+  if (!(rate > 0 && base > 0)) return null;
+  return { unit: (base * rate) / 100, year: units > 0 ? (base * rate * units) / 100 : null };
 }
 
 // Turns the files people already have into rows: Excel (.xlsx), CSV and text. Nothing is uploaded.
@@ -886,9 +911,9 @@ async function readFile(bytes) {
 const $ = (s, root = document) => root.querySelector(s);
 const KEY = 'origin-check-v2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} };
+const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', units: '', variant: null, materials: [], answers: {} };
 const line = () => ({ name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' });
-let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = [];
+let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = []; let removing = false;
 
 function tidyAll(s) { if (!s || s.v !== 2 || !Array.isArray(s.products) || !s.products.length) return null; const products = s.products.map(tidyProduct); return products.includes(null) ? null : { v: 2, products, example: s.example === true }; }
 function load() {
@@ -899,10 +924,11 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* storage is off; the page still works */ } }
 function go(i) { at = Math.max(0, Math.min(i, book.products.length - 1)); state = book.products[at]; drawAll(); }
-const money = (n) => `${state.currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const disarm = () => { removing = false; $('#remove-product').textContent = 'Remove this product'; };
+const money = (n, currency = state.currency) => `${currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 function drawProduct() {
-  for (const k of ['name', 'hs', 'currency', 'exWorks', 'fob', 'netWeight', 'dutyRate']) $(`#p-${k}`).value = state[k] ?? '';
+  for (const k of ['name', 'hs', 'currency', 'exWorks', 'fob', 'netWeight', 'dutyRate', 'units']) $(`#p-${k}`).value = state[k] ?? '';
 }
 const options = (map, picked) => Object.entries(map).map(([k, v]) => `<option value="${k}"${k === picked ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
 function drawMaterials() {
@@ -922,24 +948,16 @@ const testHtml = (t) => `<div class="test"><h3>${esc(t.title)}<span class="tag $
   <p>${esc(t.found)}</p>${(t.rows ?? []).map((r) => `<div class="bar${r.ok ? '' : ' low'}"><i style="width:${Math.max(0, Math.min(100, r.got))}%"></i><b style="left:${r.need}%"></b></div><div class="bar-note"><span>By ${esc(r.method)}</span><span>${pct(r.got)}, needs ${pct(r.need)}</span></div>`).join('')}
   <p class="need">${esc(t.need)}</p></div>`;
 
-const QUESTIONS = {
-  realWork: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
-  directRoute: 'Will the goods go straight to the UK, or stay under customs control on the way?',
-};
+const asks = (rule, k) => rule.options.flat().some((t) => (k === 'whollyObtained' ? t.kind === 'WO' : t.process === k));
+/** The two general questions always show. A rule's own question shows once it is asked, and stays once it is answered. */
 function drawQuestions(r) {
-  const list = { ...QUESTIONS };
-  (r.paths ?? []).flatMap((p) => p.tests).forEach((t) => { if (t.question) list[t.question] = t.ask; });
-  for (const k of ['whollyObtained', 'MELT', 'ELECTRO', 'REACTION', 'BLEND', 'MIX']) if (!list[k] && k in state.answers && r.rule && asks(r.rule, k)) list[k] = ASKED[k];
-  Object.assign(ASKED, list);
-  $('#asks').innerHTML = Object.entries(list).map(([k, text]) => `<div class="ask"><p id="q-${k}">${esc(text)}</p><div class="yn" role="group" aria-labelledby="q-${k}">
+  const asked = new Set((r.paths ?? []).flatMap((p) => p.tests).map((t) => t.question));
+  const keep = (k) => k === 'realWork' || k === 'directRoute' || asked.has(k) || (k in state.answers && r.rule && asks(r.rule, k));
+  const keys = Object.keys(QUESTIONS).filter(keep);
+  $('#h-q').textContent = `${keys.length} questions`;
+  $('#asks').innerHTML = keys.map((k) => `<div class="ask"><p id="q-${k}">${esc(QUESTIONS[k])}</p><div class="yn" role="group" aria-labelledby="q-${k}">
     <button data-answer="${k}" data-v="1" aria-pressed="${state.answers[k] === true}">Yes</button><button data-answer="${k}" data-v="0" aria-pressed="${state.answers[k] === false}">No</button></div></div>`).join('');
 }
-const ASKED = {
-  whollyObtained: 'Is the product grown, raised or made in India or the UK from start to finish?',
-  MELT: 'Is the steel melted and poured in India or the UK?', ELECTRO: 'Does the metal go through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap?',
-  REACTION: 'Does a chemical reaction in India or the UK make a new substance?', BLEND: 'Is the tea blended in India or the UK?', MIX: 'Is the product made by controlled mixing or blending to a set recipe in India or the UK?',
-};
-const asks = (rule, k) => rule.options.flat().some((t) => (k === 'whollyObtained' ? t.kind === 'WO' : t.process === k));
 
 const HEAD = {
   qualifies: ['pass', 'Meets the origin rule', 'Your UK buyer can ask for the lower duty, with a signed origin declaration.'],
@@ -950,22 +968,26 @@ const HEAD = {
 };
 function draw() {
   const r = check(state);
-  const code = cleanHs(state.hs).slice(0, 6);
+  const typed = cleanHs(state.hs); const code = typed.slice(0, 6);
   const rows = code.length === 6 ? findRules(code) : [];
   $('#rule').hidden = !rows.length;
   if (rows.length) {
     const pick = rows.length > 1;
     const chosen = pick ? rows[state.variant] : rows[0];
     $('#rule').innerHTML = `${pick ? `<label>Which one is it?<select id="variant"><option value="">Choose</option>${rows.map((x, i) => `<option value="${i}"${String(state.variant) === String(i) ? ' selected' : ''}>${esc(x.variant)}</option>`).join('')}</select></label>` : ''}
+      ${typed.length > 6 ? `<p>Checked on the first six digits, ${code}.</p>` : ''}
       <strong>${esc(rows[0].description)}, rule ${rows[0].code}.</strong> ${chosen ? `To qualify, ${esc(ruleInWords(chosen))}.` : ''}`;
   }
   drawQuestions(r);
   const [tone, title, sub] = HEAD[r.verdict];
   let html = `<div class="verdict ${tone}"><strong>${title}</strong>${sub ? `<p>${sub}</p>` : ''}</div>`;
   if (r.problems?.length) html += `<ul>${r.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
-  const rate = Number(state.dutyRate);
-  const base = Number(state.fob) || Number(state.exWorks);
-  if (rate > 0 && base > 0 && ['qualifies', 'no'].includes(r.verdict)) html += `<p class="saving">${r.verdict === 'no' ? 'If it qualified, the' : 'The'} duty at stake is about <strong>${money((base * rate) / 100)}</strong> on each unit, at ${pct(rate)}.</p>`;
+  const duty = dutyAtStake(state);
+  if (duty && ['qualifies', 'no'].includes(r.verdict)) {
+    const year = duty.year ? `, about <strong>${money(Math.round(duty.year))}</strong> a year` : '';
+    const lead = r.verdict === 'no' ? 'If it qualified, the' : 'The';
+    html += `<p class="saving">${lead} duty at stake is about <strong>${money(duty.unit)}</strong> on each unit${year}, at ${pct(Number(state.dutyRate))}.</p>`;
+  }
   if (r.help?.length) {
     const g = r.help[0];
     html += `<div class="fix"><p><strong>${g.length === 1 ? 'One supplier proof would fix this.' : `${g.length} supplier proofs would fix this.`}</strong> Get proof of Indian or UK origin for ${esc(g.map((m) => (m.supplier ? `${m.name} (${m.supplier})` : m.name)).join(' and '))}.${r.help.length > 1 ? ` Other ways: ${esc(r.help.slice(1).map((x) => x.map((m) => m.name).join(' and ')).join('; '))}.` : ''}</p>
@@ -995,6 +1017,13 @@ function missing(r) {
 function drawList() {
   $('#example').hidden = !book.example; $('#same-row').hidden = book.products.length < 2; $('#remove-product').hidden = book.products.length < 2;
   $('#products').innerHTML = book.products.map((p, i) => { const h = HEAD[results[i].verdict]; return `<tr${i === at ? ' aria-current="true"' : ''}><td><button class="quiet" data-open="${i}">${esc(p.name || `Product ${i + 1}`)}</button></td><td><span class="tag ${h[0]}">${h[1]}</span></td><td>${esc(missing(results[i]))}</td></tr>`; }).join('');
+  const owed = {}; // a year of duty on the products that don't qualify yet, by currency
+  book.products.forEach((p, i) => {
+    const year = results[i].verdict !== 'qualifies' && dutyAtStake(p)?.year;
+    if (year) owed[p.currency] = (owed[p.currency] ?? 0) + year;
+  });
+  const sums = Object.entries(owed).map(([c, n]) => money(Math.round(n), c)).join(' and ');
+  $('#at-stake').textContent = sums ? `Duty at stake on the products that don't qualify yet: about ${sums} a year.` : '';
   plan = supplierPlan(book.products, results);
   $('#plan').innerHTML = plan.length ? `<h2 style="margin-top:20px">Write to these suppliers first</h2>${plan.map((s, i) => `<div class="ask"><p><strong>${esc(s.supplier || `Supplier of ${s.items[0].name}`)}.</strong> ${s.alone.length ? `Their proof alone would fix ${s.alone.length === 1 ? esc(s.alone[0]) : `${s.alone.length} products`}.` : ''}${s.withOthers.length ? ` Together with other suppliers, it would fix ${s.withOthers.length === 1 ? esc(s.withOthers[0]) : `${s.withOthers.length} more`}.` : ''}</p><button data-plan="${i}">Write the request</button></div>`).join('')}` : '';
 }
@@ -1047,6 +1076,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id !== 'remove-product' && removing) disarm();
   if (b.dataset.answer) { state.answers[b.dataset.answer] = b.dataset.v === '1'; draw(); $(`[data-answer="${b.dataset.answer}"][data-v="${b.dataset.v}"]`)?.focus(); }
   else if (b.dataset.remove) { state.materials.splice(Number(b.dataset.remove), 1); drawMaterials(); draw(); $('#add').focus(); }
   else if (b.dataset.proof) { b.dataset.proof.split(',').forEach((i) => { state.materials[i].origin += '-proof'; }); drawMaterials(); draw(); }
@@ -1058,7 +1088,8 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.plan) openText('Request to the supplier', supplierLetter(plan[b.dataset.plan].items));
   else if (b.id === 'new') { book = { v: 2, products: [blank()], example: false }; results = []; go(0); $('#p-name').focus(); }
   else if (b.id === 'add-product') { if (book.example) { book = { v: 2, products: [], example: false }; results = []; } book.products.push(blank()); go(book.products.length - 1); $('#p-name').focus(); }
-  else if (b.id === 'remove-product') { book.products.splice(at, 1); results.splice(at, 1); go(at); }
+  else if (b.id === 'remove-product' && !removing) { removing = true; b.textContent = 'Press again to remove'; }
+  else if (b.id === 'remove-product') { disarm(); book.products.splice(at, 1); results.splice(at, 1); go(at); }
   else if (b.id === 'same') { for (const p of book.products) for (const k of ['realWork', 'directRoute']) if (typeof state.answers[k] === 'boolean') p.answers[k] = state.answers[k]; results = []; draw(); }
   else if (b.id === 'pick') $('#f-many').click(); else if (b.id === 'restore') $('#f-backup').click();
   else if (b.id === 'results') download('origin-check-results.csv', `\uFEFF${resultsCsv(book.products, results, Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, v[1]])))}`, 'text/csv');
