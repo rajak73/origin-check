@@ -127,6 +127,22 @@ test('the fix list needs a group when no single proof is enough, and stays empty
   assert.deepEqual(check(make('620520', 100, [mat('520832', 90), mat('960621', 1, 'IN')])).help, []);
 });
 
+test('with more than 12 materials that could get proof, the fix list tries those that break the rule, then the costliest', () => {
+  // Value rule: 12 small Indian parts come first in the list, and the engine that fixes it comes last.
+  const small = Array.from({ length: 12 }, (_, i) => mat('8708', 1, 'IN', { name: `Part ${i + 1}` }));
+  const car = check(make('870323', 100, [mat('7208', 50), ...small, mat('840734', 30, 'IN', { name: 'Engine' })]));
+  assert.equal(car.verdict, 'no'); // 100 - 92 = 8% local, the mark is 35%
+  // 100 - 62 = 38% once the engine is proven
+  assert.deepEqual(car.help[0].map((m) => m.name), ['Engine']);
+  // Change of chapter: 12 costlier grains change chapter, and the 3 cheap flours listed last don't.
+  const grain = Array.from({ length: 12 }, (_, i) => mat('100199', 6, 'IN', { name: `Grain ${i + 1}` }));
+  const flour = Array.from({ length: 3 }, (_, i) => mat('110100', 5, 'IN', { name: `Flour ${i + 1}` }));
+  const r = check(make('110100', 100, [...grain, ...flour]));
+  assert.equal(r.verdict, 'no'); // flour is 15% of the value, over the 12.5% allowance
+  // Proof for one flour leaves 10%, inside the allowance
+  assert.deepEqual(r.help.map((g) => g.map((m) => m.name)), [['Flour 1'], ['Flour 2'], ['Flour 3']]);
+});
+
 test('all proven materials give the "produced exclusively" code, even where the value rule would fail', () => {
   const r = check(make('620520', 100, [mat('520832', 30, 'IN-proof')]));
   assert.equal(r.verdict, 'qualifies');

@@ -37,7 +37,7 @@ node src/cli.js examples/embroidered-shirt.json
 - How retail packs, cartons, accessories and used-up materials count.
 - Simple work that never gives origin, and the travel route.
 
-If the answer is no, it tries every missing supplier proof and lists the smallest set that would fix it.
+If the answer is no, it tries the supplier proofs still missing for materials made in India or the UK, and lists up to three of the smallest sets that would fix it. It tries at most 12 of those materials: first the ones that break the rule, such as a material that doesn't change heading, then the costliest. With more than 12, it can miss a fix.
 
 Across all your products, it lists the suppliers whose proof would fix the most, and writes one request to each.
 
