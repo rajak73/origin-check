@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Origin check: India to UK</title>
 <style>/*STYLE*/</style>
 </head>
@@ -15,9 +16,10 @@
 <section class="list" aria-labelledby="h-l"><h2 id="h-l">Your products</h2>
   <p id="example" class="note" style="margin:0 0 12px">These are examples with made-up figures. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
   <div class="scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">Result</th><th scope="col">What is missing</th></tr></thead><tbody id="products"></tbody></table></div>
+  <p class="saving" id="at-stake"></p>
   <div class="row" style="margin-top:14px"><button id="add-product">Add a product</button><button class="main" id="pick">Add many from a file</button><button id="results">Save the results for Excel</button></div>
   <input type="file" id="f-many" accept=".xlsx,.csv,.tsv,.txt" hidden><div id="r-many" role="status"></div>
-  <details><summary>How the file should look</summary><p class="note">Excel or CSV, one row per material, with these column names: Product, Product code, Factory price, FOB price, Duty, Material, Material code, Cost, Made in, Supplier. Costs are for one unit. Leave the product columns blank on its second row and after. Write "India proof" where you hold the supplier's proof.</p></details>
+  <details><summary>How the file should look</summary><p class="note">Excel or CSV, one row per material, with these column names: Product, Product code, Factory price, FOB price, Duty, Units a year, Material, Material code, Cost, Made in, Supplier. Costs are for one unit. Leave the product columns blank on its second row and after. Write "India proof" where you hold the supplier's proof.</p></details>
   <div id="plan"></div>
 </section>
 <main>
@@ -27,12 +29,13 @@
       <div class="row" style="margin-bottom:12px"><button class="quiet" id="remove-product">Remove this product</button></div>
       <div class="fields">
         <label>Name<input id="p-name"></label>
-        <label>Product code (HS, 6 digits)<input id="p-hs" inputmode="numeric"></label>
+        <label>Product code, 6 to 8 digits (HS or the ITC-HS on your shipping bill)<input id="p-hs" inputmode="numeric"></label>
         <label>Currency<input id="p-currency" maxlength="3"></label>
         <label>Factory price of one unit<input id="p-exWorks" class="num" inputmode="decimal"></label>
         <label>FOB price of one unit<input id="p-fob" class="num" inputmode="decimal"></label>
         <label>Normal UK duty, % (if known)<input id="p-dutyRate" class="num" inputmode="decimal"></label>
         <label>Net weight, kg (food only)<input id="p-netWeight" class="num" inputmode="decimal"></label>
+        <label>Units shipped a year (if known)<input id="p-units" class="num" inputmode="numeric"></label>
       </div>
       <div class="rule" id="rule" hidden></div>
     </section>
@@ -41,7 +44,7 @@
       <div id="mats"></div>
       <div class="row"><button id="add">Add a material</button><button id="paste">Paste from a spreadsheet</button></div>
     </section>
-    <section aria-labelledby="h-q"><h2 id="h-q">Two or three questions</h2><div id="asks"></div><div class="row" id="same-row" style="margin-top:12px"><button id="same">Use the first two answers for every product</button></div></section>
+    <section aria-labelledby="h-q"><h2 id="h-q">Questions</h2><div id="asks"></div><div class="row" id="same-row" style="margin-top:12px"><button id="same">Use the first two answers for every product</button></div></section>
     <section aria-labelledby="h-b"><h2 id="h-b">Backup</h2><p class="note" style="margin:0 0 12px">Your products are saved only in this browser on this device. Clearing the browser erases them, so keep a backup.</p><div class="row"><button id="backup">Save a backup</button><button id="restore">Open a backup</button></div><input type="file" id="f-backup" accept=".json" hidden><p class="note" id="r-backup" role="status"></p></section>
   </div>
   <section class="result" aria-labelledby="h-r"><h2 id="h-r">Result</h2><div id="live" class="sr" aria-live="polite"></div><div id="out"></div></section>

@@ -20,6 +20,8 @@ Shirt,620520,620,655,Cotton fabric,520832,330,China,Mill
 
 Write "India proof" where you hold the supplier's proof. Add the file again when costs change: products with the same name are updated.
 
+The product code can be the 8-digit ITC-HS code from your shipping bill; the first six digits are checked. Add the UK duty and a "Units a year" column to see the duty at stake over a year.
+
 From the command line (Node 20 or newer, nothing to install):
 
 ```
@@ -54,6 +56,6 @@ Across all your products, it lists the suppliers whose proof would fix the most,
 
 ## Work on it
 
-`npm test` runs 32 checks. `npm run build` makes the single page again. There are no dependencies.
+`npm test` runs 33 checks. `npm run build` makes the single page again. There are no dependencies.
 
 Other sources: [Chapter 3 of the deal](https://assets.publishing.service.gov.uk/media/687e58acae8555bab409a070/uk_india_ceta_chapter_3_rules_of_origin.pdf) and the [declaration template](https://assets.publishing.service.gov.uk/media/687e5e56791bb4d8c309a068/uk_india_ceta_annex3b_origin_declaration_template.pdf).

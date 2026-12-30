@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { check } from '../src/check.js';
-import { readMany, supplierPlan, supplierLetter, resultsCsv, originOf, price, tidyProduct } from '../src/many.js';
+import { readMany, supplierPlan, supplierLetter, resultsCsv, originOf, price, tidyProduct, dutyAtStake } from '../src/many.js';
 import { splitRows, readFile } from '../src/files.js';
 
 const rows = (t) => splitRows(t).rows; const HEAD = 'Product,Product code,Factory price,FOB price,Material,Material code,Cost,Made in,Supplier\n';
@@ -26,3 +26,12 @@ test('the results file can\'t run a formula in Excel', () => { const p = [yes({ 
 test('origins and prices in the words people use', () => { assert.deepEqual(['India', 'India, no proof yet', 'India, with supplier proof', 'UK proof', 'China', 'Indonesia', '', 'Not known'].map(originOf), ['IN', 'IN', 'IN-proof', 'GB-proof', 'other', 'other', 'unknown', 'unknown']); assert.deepEqual(['1,00,000.50', '₹12', '1.2.3', '5 to 6', '', '58.499999999999996'].map(price), ['100000.5', '12', null, null, '', '58.5']); });
 test('damaged saved products are cleaned or dropped', () => { assert.equal(tidyProduct({ materials: 1 }), null); assert.deepEqual(tidyProduct({ materials: [{ origin: 'constructor', role: 'x', value: {} }], answers: { a: 'x' } }).materials[0], { name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' }); });
 test('reads a CSV file and refuses a PDF', async () => { const b = (s) => new Uint8Array(Buffer.from(s, 'latin1')); assert.equal((await readFile(b(HEAD))).length, 1); await assert.rejects(readFile(b('%PDF')), /PDF/); });
+test('a year of duty at stake, from the units shipped a year', () => {
+  const [p] = readMany(rows('Product,Product code,FOB price,Duty,Units a year,Material,Cost\nShirt,62052000,655,12%,"12,000",Fabric,330')).products;
+  assert.deepEqual([p.hs, p.dutyRate, p.units], ['62052000', '12', '12000']);
+  assert.deepEqual(dutyAtStake(p), { unit: 78.6, year: 943200 });
+  assert.equal(dutyAtStake({ ...p, units: '' }).year, null);
+  assert.equal(dutyAtStake({ ...p, dutyRate: '' }), null);
+  assert.equal(tidyProduct({ ...p, units: 12000 }).units, '12000');
+  assert.equal(tidyProduct({ materials: [] }).units, '');
+});

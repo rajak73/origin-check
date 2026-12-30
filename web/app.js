@@ -1,14 +1,14 @@
-import { check, ruleInWords, ROLES, ORIGINS, cleanHs, pct } from '../src/check.js';
+import { check, ruleInWords, ROLES, ORIGINS, QUESTIONS, cleanHs, pct } from '../src/check.js';
 import { AGREEMENT, findRules } from '../src/rules-uk-india.js';
-import { readMany, supplierPlan, supplierLetter, resultsCsv, tidyProduct, originOf } from '../src/many.js';
+import { readMany, supplierPlan, supplierLetter, resultsCsv, tidyProduct, originOf, dutyAtStake } from '../src/many.js';
 import { readFile } from '../src/files.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const KEY = 'origin-check-v2';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', variant: null, materials: [], answers: {} };
+const BLANK = { name: '', hs: '', currency: 'INR', exWorks: '', fob: '', netWeight: '', dutyRate: '', units: '', variant: null, materials: [], answers: {} };
 const line = () => ({ name: '', hs: '', value: '', origin: 'unknown', role: 'material', supplier: '', weight: '' });
-let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = [];
+let book = load(); let at = 0; let state = book.products[0]; let results = []; let plan = []; let removing = false;
 
 function tidyAll(s) { if (!s || s.v !== 2 || !Array.isArray(s.products) || !s.products.length) return null; const products = s.products.map(tidyProduct); return products.includes(null) ? null : { v: 2, products, example: s.example === true }; }
 function load() {
@@ -19,10 +19,11 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* storage is off; the page still works */ } }
 function go(i) { at = Math.max(0, Math.min(i, book.products.length - 1)); state = book.products[at]; drawAll(); }
-const money = (n) => `${state.currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const disarm = () => { removing = false; $('#remove-product').textContent = 'Remove this product'; };
+const money = (n, currency = state.currency) => `${currency} ${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 function drawProduct() {
-  for (const k of ['name', 'hs', 'currency', 'exWorks', 'fob', 'netWeight', 'dutyRate']) $(`#p-${k}`).value = state[k] ?? '';
+  for (const k of ['name', 'hs', 'currency', 'exWorks', 'fob', 'netWeight', 'dutyRate', 'units']) $(`#p-${k}`).value = state[k] ?? '';
 }
 const options = (map, picked) => Object.entries(map).map(([k, v]) => `<option value="${k}"${k === picked ? ' selected' : ''}>${esc(v.label)}</option>`).join('');
 function drawMaterials() {
@@ -42,24 +43,16 @@ const testHtml = (t) => `<div class="test"><h3>${esc(t.title)}<span class="tag $
   <p>${esc(t.found)}</p>${(t.rows ?? []).map((r) => `<div class="bar${r.ok ? '' : ' low'}"><i style="width:${Math.max(0, Math.min(100, r.got))}%"></i><b style="left:${r.need}%"></b></div><div class="bar-note"><span>By ${esc(r.method)}</span><span>${pct(r.got)}, needs ${pct(r.need)}</span></div>`).join('')}
   <p class="need">${esc(t.need)}</p></div>`;
 
-const QUESTIONS = {
-  realWork: 'Is more done in India than packing, labelling, sorting, cleaning or simple assembly?',
-  directRoute: 'Will the goods go straight to the UK, or stay under customs control on the way?',
-};
+const asks = (rule, k) => rule.options.flat().some((t) => (k === 'whollyObtained' ? t.kind === 'WO' : t.process === k));
+/** The two general questions always show. A rule's own question shows once it is asked, and stays once it is answered. */
 function drawQuestions(r) {
-  const list = { ...QUESTIONS };
-  (r.paths ?? []).flatMap((p) => p.tests).forEach((t) => { if (t.question) list[t.question] = t.ask; });
-  for (const k of ['whollyObtained', 'MELT', 'ELECTRO', 'REACTION', 'BLEND', 'MIX']) if (!list[k] && k in state.answers && r.rule && asks(r.rule, k)) list[k] = ASKED[k];
-  Object.assign(ASKED, list);
-  $('#asks').innerHTML = Object.entries(list).map(([k, text]) => `<div class="ask"><p id="q-${k}">${esc(text)}</p><div class="yn" role="group" aria-labelledby="q-${k}">
+  const asked = new Set((r.paths ?? []).flatMap((p) => p.tests).map((t) => t.question));
+  const keep = (k) => k === 'realWork' || k === 'directRoute' || asked.has(k) || (k in state.answers && r.rule && asks(r.rule, k));
+  const keys = Object.keys(QUESTIONS).filter(keep);
+  $('#h-q').textContent = `${keys.length} questions`;
+  $('#asks').innerHTML = keys.map((k) => `<div class="ask"><p id="q-${k}">${esc(QUESTIONS[k])}</p><div class="yn" role="group" aria-labelledby="q-${k}">
     <button data-answer="${k}" data-v="1" aria-pressed="${state.answers[k] === true}">Yes</button><button data-answer="${k}" data-v="0" aria-pressed="${state.answers[k] === false}">No</button></div></div>`).join('');
 }
-const ASKED = {
-  whollyObtained: 'Is the product grown, raised or made in India or the UK from start to finish?',
-  MELT: 'Is the steel melted and poured in India or the UK?', ELECTRO: 'Does the metal go through thermal or electrolytic treatment, starting from unalloyed aluminium or aluminium scrap?',
-  REACTION: 'Does a chemical reaction in India or the UK make a new substance?', BLEND: 'Is the tea blended in India or the UK?', MIX: 'Is the product made by controlled mixing or blending to a set recipe in India or the UK?',
-};
-const asks = (rule, k) => rule.options.flat().some((t) => (k === 'whollyObtained' ? t.kind === 'WO' : t.process === k));
 
 const HEAD = {
   qualifies: ['pass', 'Meets the origin rule', 'Your UK buyer can ask for the lower duty, with a signed origin declaration.'],
@@ -70,22 +63,26 @@ const HEAD = {
 };
 function draw() {
   const r = check(state);
-  const code = cleanHs(state.hs).slice(0, 6);
+  const typed = cleanHs(state.hs); const code = typed.slice(0, 6);
   const rows = code.length === 6 ? findRules(code) : [];
   $('#rule').hidden = !rows.length;
   if (rows.length) {
     const pick = rows.length > 1;
     const chosen = pick ? rows[state.variant] : rows[0];
     $('#rule').innerHTML = `${pick ? `<label>Which one is it?<select id="variant"><option value="">Choose</option>${rows.map((x, i) => `<option value="${i}"${String(state.variant) === String(i) ? ' selected' : ''}>${esc(x.variant)}</option>`).join('')}</select></label>` : ''}
+      ${typed.length > 6 ? `<p>Checked on the first six digits, ${code}.</p>` : ''}
       <strong>${esc(rows[0].description)}, rule ${rows[0].code}.</strong> ${chosen ? `To qualify, ${esc(ruleInWords(chosen))}.` : ''}`;
   }
   drawQuestions(r);
   const [tone, title, sub] = HEAD[r.verdict];
   let html = `<div class="verdict ${tone}"><strong>${title}</strong>${sub ? `<p>${sub}</p>` : ''}</div>`;
   if (r.problems?.length) html += `<ul>${r.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
-  const rate = Number(state.dutyRate);
-  const base = Number(state.fob) || Number(state.exWorks);
-  if (rate > 0 && base > 0 && ['qualifies', 'no'].includes(r.verdict)) html += `<p class="saving">${r.verdict === 'no' ? 'If it qualified, the' : 'The'} duty at stake is about <strong>${money((base * rate) / 100)}</strong> on each unit, at ${pct(rate)}.</p>`;
+  const duty = dutyAtStake(state);
+  if (duty && ['qualifies', 'no'].includes(r.verdict)) {
+    const year = duty.year ? `, about <strong>${money(Math.round(duty.year))}</strong> a year` : '';
+    const lead = r.verdict === 'no' ? 'If it qualified, the' : 'The';
+    html += `<p class="saving">${lead} duty at stake is about <strong>${money(duty.unit)}</strong> on each unit${year}, at ${pct(Number(state.dutyRate))}.</p>`;
+  }
   if (r.help?.length) {
     const g = r.help[0];
     html += `<div class="fix"><p><strong>${g.length === 1 ? 'One supplier proof would fix this.' : `${g.length} supplier proofs would fix this.`}</strong> Get proof of Indian or UK origin for ${esc(g.map((m) => (m.supplier ? `${m.name} (${m.supplier})` : m.name)).join(' and '))}.${r.help.length > 1 ? ` Other ways: ${esc(r.help.slice(1).map((x) => x.map((m) => m.name).join(' and ')).join('; '))}.` : ''}</p>
@@ -115,6 +112,13 @@ function missing(r) {
 function drawList() {
   $('#example').hidden = !book.example; $('#same-row').hidden = book.products.length < 2; $('#remove-product').hidden = book.products.length < 2;
   $('#products').innerHTML = book.products.map((p, i) => { const h = HEAD[results[i].verdict]; return `<tr${i === at ? ' aria-current="true"' : ''}><td><button class="quiet" data-open="${i}">${esc(p.name || `Product ${i + 1}`)}</button></td><td><span class="tag ${h[0]}">${h[1]}</span></td><td>${esc(missing(results[i]))}</td></tr>`; }).join('');
+  const owed = {}; // a year of duty on the products that don't qualify yet, by currency
+  book.products.forEach((p, i) => {
+    const year = results[i].verdict !== 'qualifies' && dutyAtStake(p)?.year;
+    if (year) owed[p.currency] = (owed[p.currency] ?? 0) + year;
+  });
+  const sums = Object.entries(owed).map(([c, n]) => money(Math.round(n), c)).join(' and ');
+  $('#at-stake').textContent = sums ? `Duty at stake on the products that don't qualify yet: about ${sums} a year.` : '';
   plan = supplierPlan(book.products, results);
   $('#plan').innerHTML = plan.length ? `<h2 style="margin-top:20px">Write to these suppliers first</h2>${plan.map((s, i) => `<div class="ask"><p><strong>${esc(s.supplier || `Supplier of ${s.items[0].name}`)}.</strong> ${s.alone.length ? `Their proof alone would fix ${s.alone.length === 1 ? esc(s.alone[0]) : `${s.alone.length} products`}.` : ''}${s.withOthers.length ? ` Together with other suppliers, it would fix ${s.withOthers.length === 1 ? esc(s.withOthers[0]) : `${s.withOthers.length} more`}.` : ''}</p><button data-plan="${i}">Write the request</button></div>`).join('')}` : '';
 }
@@ -167,6 +171,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id !== 'remove-product' && removing) disarm();
   if (b.dataset.answer) { state.answers[b.dataset.answer] = b.dataset.v === '1'; draw(); $(`[data-answer="${b.dataset.answer}"][data-v="${b.dataset.v}"]`)?.focus(); }
   else if (b.dataset.remove) { state.materials.splice(Number(b.dataset.remove), 1); drawMaterials(); draw(); $('#add').focus(); }
   else if (b.dataset.proof) { b.dataset.proof.split(',').forEach((i) => { state.materials[i].origin += '-proof'; }); drawMaterials(); draw(); }
@@ -178,7 +183,8 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.plan) openText('Request to the supplier', supplierLetter(plan[b.dataset.plan].items));
   else if (b.id === 'new') { book = { v: 2, products: [blank()], example: false }; results = []; go(0); $('#p-name').focus(); }
   else if (b.id === 'add-product') { if (book.example) { book = { v: 2, products: [], example: false }; results = []; } book.products.push(blank()); go(book.products.length - 1); $('#p-name').focus(); }
-  else if (b.id === 'remove-product') { book.products.splice(at, 1); results.splice(at, 1); go(at); }
+  else if (b.id === 'remove-product' && !removing) { removing = true; b.textContent = 'Press again to remove'; }
+  else if (b.id === 'remove-product') { disarm(); book.products.splice(at, 1); results.splice(at, 1); go(at); }
   else if (b.id === 'same') { for (const p of book.products) for (const k of ['realWork', 'directRoute']) if (typeof state.answers[k] === 'boolean') p.answers[k] = state.answers[k]; results = []; draw(); }
   else if (b.id === 'pick') $('#f-many').click(); else if (b.id === 'restore') $('#f-backup').click();
   else if (b.id === 'results') download('origin-check-results.csv', `\uFEFF${resultsCsv(book.products, results, Object.fromEntries(Object.entries(HEAD).map(([k, v]) => [k, v[1]])))}`, 'text/csv');
