@@ -216,9 +216,16 @@ function evaluate(rule, product, materials) {
   return { paths, state, onlyLocal };
 }
 
+// Each extra material doubles the groups to try, so at most this many are tried.
+const MOST_TRIED = 12;
 /** Which missing supplier proofs would turn a no into a yes? Tries the smallest groups first. */
-function proofsThatHelp(rule, product, materials) {
-  const open = materials.filter((m) => ORIGINS[m.origin].provable && ROLES[m.role].value).slice(0, 12);
+function proofsThatHelp(rule, product, materials, main) {
+  // Keep first the materials that a failed test names, then the costliest, since a costlier proof moves more value.
+  // Then put them back in list order.
+  const named = new Set(main.paths.flatMap((p) => p.tests.filter((t) => t.state !== 'pass').flatMap((t) => t.materials)));
+  const open = materials.filter((m) => ORIGINS[m.origin].provable && ROLES[m.role].value)
+    .sort((a, b) => named.has(b.index) - named.has(a.index) || b.value - a.value || a.index - b.index)
+    .slice(0, MOST_TRIED).sort((a, b) => a.index - b.index);
   const found = [];
   for (let size = 1; size <= open.length && !found.length; size++) {
     for (const group of combinations(open, size)) {
@@ -263,7 +270,7 @@ export function check(input) {
   return {
     verdict, rule, criterion, paths: main.paths, general, onlyLocal: main.onlyLocal,
     questions: open.map((t) => ({ key: t.question ?? null, text: t.ask })),
-    help: main.state === 'pass' ? [] : proofsThatHelp(rule, product, materials),
+    help: main.state === 'pass' ? [] : proofsThatHelp(rule, product, materials, main),
     value: valueContent(product, materials), product, materials,
     warnings: [
       ...(rule.unsure ? [`The layout of the official table is unclear for ${rule.code}. Read that row yourself before you rely on this.`] : []),
