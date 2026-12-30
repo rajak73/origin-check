@@ -8,7 +8,7 @@ Status: second version, 24 December 2026. It is a first check, not a customs rul
 
 ## Use it
 
-Open `dist/origin-check.html` in a browser. It needs no server, no account and no internet. What you type stays in that browser. Clearing the browser erases it, so save a backup file.
+Open [the live page](https://rajak73.github.io/origin-check/), or `dist/origin-check.html` from a clone, in a browser. It needs no server, no account and no internet. What you type stays in that browser. Clearing the browser erases it, so save a backup file.
 
 Add products one at a time, or many from an Excel or CSV file with one row per material:
 
